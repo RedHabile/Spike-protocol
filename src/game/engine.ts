@@ -15,9 +15,9 @@ export interface GameStats {
   creditsEarned: number;
 }
 
-type PowerType = "shield" | "slowmo" | "magnet" | "phase" | "double";
+type PowerType = "shield" | "slowmo" | "magnet" | "double" | "lift" | "combo";
 
-export type SkinId = "classic"|"plasma"|"toxic"|"sunset"|"ice"|"void"|"cobalt"|"crimson"|"sandstorm"|"digital"|"carbon"|"royal"|"hazard"|"aurora"|"obsidian"|"titan"|"eclipse"|"inferno"|"overdrive"|"apex"|"warborn"|"headhunter"|"immortal"|"vanguard"|"overlord"|"spectral"|"nebula"|"prism"|"royalflare"|"deepsea"|"rosequartz"|"cyberpunk"|"goldrush"|"ghostwire"|"starlight"|"venomwave"|"frostbite"|"bloodmoon"|"neonviper"|"galaxy"|"chromatic"|"sunken"|"emberstorm"|"ultraviolet"|"hologram"|"singularity"|"streakskin"|"cybernova"|"ionstorm"|"phantomx"|"radiant"|"abyssal"|"matrix"|"novaedge"|"paradox"|"overclock";
+export type SkinId = "classic"|"plasma"|"toxic"|"sunset"|"ice"|"void"|"cobalt"|"crimson"|"sandstorm"|"digital"|"carbon"|"royal"|"hazard"|"aurora"|"obsidian"|"titan"|"eclipse"|"inferno"|"overdrive"|"apex"|"warborn"|"headhunter"|"immortal"|"vanguard"|"overlord"|"spectral"|"nebula"|"prism"|"royalflare"|"deepsea"|"rosequartz"|"cyberpunk"|"goldrush"|"ghostwire"|"starlight"|"venomwave"|"frostbite"|"bloodmoon"|"neonviper"|"galaxy"|"chromatic"|"sunken"|"emberstorm"|"ultraviolet"|"hologram"|"singularity"|"streakskin"|"cybernova"|"ionstorm"|"phantomx"|"radiant"|"abyssal"|"matrix"|"novaedge"|"paradox"|"overclock"|"arcticpulse"|"redshift"|"circuitgold"|"deepnova"|"toxicbyte"|"starlancer";
 export type TrailId = "comet"|"lightning"|"embers"|"prism"|"glitch"|"aurora"|"void"|"stardust"|"rainbow"|"toxicmist"|"pinknova"|"blueflame"|"sunflare"|"pixelstorm"|"moonlight"|"dragon"|"sakura"|"electric"|"arctic"|"golden"|"cyberstream"|"blackhole"|"dreamwave"|"lavacosmic"|"streaktrail"|"iontrail"|"nebularush"|"glacier"|"voltage"|"spectraltrail"|"quantum"|"starfall";
 export const TRAILS:{id:TrailId;name:string;colors:string[];glow:string;style:"smooth"|"dash"|"spark"|"ribbon"}[]=[
 {id:"comet",name:"COMÈTE",colors:["#fff","#67e8f9","#0891b2"],glow:"#22d3ee",style:"smooth"},
@@ -110,9 +110,15 @@ export const SKINS:{id:SkinId;name:string;unlock:number;bright:string;mid:string
 {id:"matrix",name:"MATRIX",unlock:0,bright:"#dcfce7",mid:"#22c55e",dark:"#14532d",glow:"#4ade80"},
 {id:"novaedge",name:"NOVA EDGE",unlock:0,bright:"#ffe4e6",mid:"#f43f5e",dark:"#881337",glow:"#fb7185"},
 {id:"paradox",name:"PARADOXE",unlock:0,bright:"#ede9fe",mid:"#8b5cf6",dark:"#312e81",glow:"#a78bfa"},
-{id:"overclock",name:"OVERCLOCK",unlock:0,bright:"#fef3c7",mid:"#f97316",dark:"#7c2d12",glow:"#fb923c"}];
+{id:"overclock",name:"OVERCLOCK",unlock:0,bright:"#fef3c7",mid:"#f97316",dark:"#7c2d12",glow:"#fb923c"},
+{id:"arcticpulse",name:"IMPULSION ARCTIQUE",unlock:0,bright:"#ecfeff",mid:"#38bdf8",dark:"#164e63",glow:"#7dd3fc"},
+{id:"redshift",name:"DÉCALAGE ROUGE",unlock:0,bright:"#fff1f2",mid:"#f43f5e",dark:"#4c0519",glow:"#fb7185"},
+{id:"circuitgold",name:"CIRCUIT D’OR",unlock:0,bright:"#fef9c3",mid:"#eab308",dark:"#422006",glow:"#facc15"},
+{id:"deepnova",name:"NOVA PROFONDE",unlock:0,bright:"#e0e7ff",mid:"#6366f1",dark:"#172554",glow:"#818cf8"},
+{id:"toxicbyte",name:"TOXIC BYTE",unlock:0,bright:"#ecfccb",mid:"#84cc16",dark:"#1a2e05",glow:"#a3e635"},
+{id:"starlancer",name:"LANCE-ÉTOILE",unlock:0,bright:"#f5f3ff",mid:"#c084fc",dark:"#312e81",glow:"#e9d5ff"}];
 
-export const SHOP_SKIN_IDS: SkinId[] = ["nebula","prism","royalflare","deepsea","rosequartz","cyberpunk","goldrush","ghostwire","starlight","venomwave","frostbite","bloodmoon","neonviper","galaxy","chromatic","sunken","emberstorm","ultraviolet","hologram","singularity"];
+export const SHOP_SKIN_IDS: SkinId[] = ["nebula","prism","royalflare","deepsea","rosequartz","cyberpunk","goldrush","ghostwire","starlight","venomwave","frostbite","bloodmoon","neonviper","galaxy","chromatic","sunken","emberstorm","ultraviolet","hologram","singularity","arcticpulse","redshift","circuitgold","deepnova","toxicbyte","starlancer"];
 
 interface Spike {
   cy: number;
@@ -240,8 +246,9 @@ export class GameEngine {
     shieldCharges: 0,
     slowmoT: 0,
     magnetT: 0,
-    phaseT: 0,
     doubleT: 0,
+    liftT: 0,
+    comboT: 0,
   };
 
   private spikesL: Spike[] = [];
@@ -358,8 +365,9 @@ export class GameEngine {
       shieldCharges: 0,
       slowmoT: 0,
       magnetT: 0,
-      phaseT: 0,
       doubleT: 0,
+      liftT: 0,
+      comboT: 0,
     };
     this.spikesL = this.genWall();
     this.spikesR = this.genWall();
@@ -508,8 +516,15 @@ export class GameEngine {
 
   private spawnPowerup(): void {
     const { arena, u } = this;
-    const types: PowerType[] = ["shield", "shield", "shield", "slowmo", "magnet", "phase", "double"];
-    const type = types[Math.floor(Math.random() * types.length)];
+    // Chances de base : bouclier 24 %, ralenti 18 %, aimant 18 %, points x2 18 %, lévitation 12 %, combo 10 %.
+    const drops: { type: PowerType; weight: number }[] = [
+      { type: "shield", weight: 24 }, { type: "slowmo", weight: 18 },
+      { type: "magnet", weight: 18 }, { type: "double", weight: 18 },
+      { type: "lift", weight: 12 }, { type: "combo", weight: 10 },
+    ];
+    const roll = Math.random() * drops.reduce((sum, drop) => sum + drop.weight, 0);
+    let cursor = 0;
+    const type = drops.find(drop => (cursor += drop.weight) > roll)?.type ?? "shield";
     this.powerups.push({
       x: rand(arena.x + arena.w * 0.28, arena.x + arena.w * 0.72),
       y: rand(arena.y + 110 * u, arena.y + arena.h - 110 * u),
@@ -608,8 +623,9 @@ export class GameEngine {
 
     p.slowmoT = Math.max(0, p.slowmoT - dt);
     p.magnetT = Math.max(0, p.magnetT - dt);
-    p.phaseT = Math.max(0, p.phaseT - dt);
     p.doubleT = Math.max(0, p.doubleT - dt);
+    p.liftT = Math.max(0, p.liftT - dt);
+    p.comboT = Math.max(0, p.comboT - dt);
     p.invuln = Math.max(0, p.invuln - dt);
 
     // niveau de menace
@@ -625,7 +641,7 @@ export class GameEngine {
     // physique joueur
     const spd = this.speed();
     this.maxSpeed = Math.max(this.maxSpeed, spd / u);
-    p.vy = Math.min(p.vy + 1950 * u * wdt, 850 * u);
+    p.vy = Math.min(p.vy + 1950 * u * (p.liftT > 0 ? 0.62 : 1) * wdt, 850 * u);
     p.y += p.vy * wdt;
     p.x += p.dir * spd * wdt;
     p.squash += (0 - p.squash) * Math.min(1, dt * 9);
@@ -774,7 +790,7 @@ export class GameEngine {
     p.dir = newDir;
     p.x = newX;
     p.squash = 0.5;
-    const wallPoints = p.doubleT > 0 ? 2 : 1;
+    const wallPoints = (p.doubleT > 0 ? 2 : 1) + (p.comboT > 0 ? 1 : 0);
     this.score += wallPoints;
     this.sound.bounce();
     if (newDir === 1) this.wallFlashL = 1;
@@ -815,15 +831,18 @@ export class GameEngine {
       p.magnetT = 8;
       this.float(p.x, p.y - 30 * this.u, "AIMANT À DONNÉES", "#fbbf24", 15 * this.uh + 3);
       this.burst(p.x, p.y, 18, "#fbbf24", 190 * this.u, 0.5, 2.6 * this.u);
-    } else if (type === "phase") {
-      p.phaseT = 4;
-      p.invuln = Math.max(p.invuln, 4);
-      this.float(p.x, p.y - 30 * this.u, "MODE PHASE", "#34d399", 15 * this.uh + 3);
-      this.burst(p.x, p.y, 22, "#34d399", 210 * this.u, 0.6, 2.8 * this.u);
-    } else {
+    } else if (type === "double") {
       p.doubleT = 10;
-      this.float(p.x, p.y - 30 * this.u, "DOUBLE FRAGMENTS", "#fb7185", 15 * this.uh + 3);
+      this.float(p.x, p.y - 30 * this.u, "POINTS ×2", "#fb7185", 15 * this.uh + 3);
       this.burst(p.x, p.y, 22, "#fb7185", 210 * this.u, 0.6, 2.8 * this.u);
+    } else if (type === "lift") {
+      p.liftT = 6;
+      this.float(p.x, p.y - 30 * this.u, "LÉVITATION // GRAVITÉ RÉDUITE", "#6ee7b7", 13 * this.uh + 3);
+      this.burst(p.x, p.y, 20, "#6ee7b7", 190 * this.u, 0.55, 2.7 * this.u);
+    } else {
+      p.comboT = 8;
+      this.float(p.x, p.y - 30 * this.u, "COMBO // +1 PAR REBOND", "#fbbf24", 13 * this.uh + 3);
+      this.burst(p.x, p.y, 20, "#fbbf24", 190 * this.u, 0.55, 2.7 * this.u);
     }
   }
 
@@ -1204,7 +1223,7 @@ export class GameEngine {
       const blink = pw.ttl - pw.age < 2 ? (Math.sin(this.bgTime * 14) > 0 ? 1 : 0.3) : 1;
       const bob = Math.sin(this.bgTime * 3 + pw.x) * 3 * u;
       const s = 15 * u;
-      const color = pw.type === "shield" ? "#22d3ee" : pw.type === "slowmo" ? "#a78bfa" : pw.type === "magnet" ? "#fbbf24" : pw.type === "phase" ? "#34d399" : "#fb7185";
+      const color = pw.type === "shield" ? "#22d3ee" : pw.type === "slowmo" ? "#a78bfa" : pw.type === "magnet" ? "#fbbf24" : pw.type === "double" ? "#fb7185" : pw.type === "lift" ? "#6ee7b7" : "#fbbf24";
       ctx.save();
       ctx.globalAlpha = blink;
       ctx.translate(pw.x, pw.y + bob);
@@ -1223,7 +1242,7 @@ export class GameEngine {
 
   private drawPowerIcon(type: PowerType, x: number, y: number, u: number): void {
     const { ctx } = this;
-    const color = type === "shield" ? "#67e8f9" : type === "slowmo" ? "#c4b5fd" : type === "magnet" ? "#fde68a" : type === "phase" ? "#6ee7b7" : "#fda4af";
+    const color = type === "shield" ? "#67e8f9" : type === "slowmo" ? "#c4b5fd" : type === "magnet" ? "#fde68a" : type === "double" ? "#fda4af" : type === "lift" ? "#6ee7b7" : "#fbbf24";
     ctx.strokeStyle = color;
     ctx.fillStyle = color;
     ctx.lineWidth = 2 * u;
@@ -1268,11 +1287,12 @@ export class GameEngine {
       ctx.stroke();
       ctx.fillRect(x - 8 * u, y + 5 * u, 3.2 * u, 3 * u);
       ctx.fillRect(x + 4.8 * u, y + 5 * u, 3.2 * u, 3 * u);
-    } else if (type === "phase") {
-      ctx.beginPath(); ctx.arc(x,y,7*u,0,TAU); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(x-3*u,y); ctx.lineTo(x,y-4*u); ctx.lineTo(x+3*u,y); ctx.lineTo(x,y+4*u); ctx.closePath(); ctx.stroke();
-    } else {
+    } else if (type === "double") {
       ctx.font = `bold ${12*u}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("×2",x,y);
+    } else if (type === "lift") {
+      ctx.beginPath(); ctx.moveTo(x,y+7*u); ctx.lineTo(x,y-6*u); ctx.moveTo(x-5*u,y-1*u); ctx.lineTo(x,y-7*u); ctx.lineTo(x+5*u,y-1*u); ctx.stroke();
+    } else {
+      ctx.font = `bold ${12*u}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("+1",x,y);
     }
   }
 
@@ -1426,8 +1446,9 @@ export class GameEngine {
     const p = this.player;
     if (p.slowmoT > 0) chips.push({ label: "RALENTI", frac: p.slowmoT / 6, color: "#a78bfa" });
     if (p.magnetT > 0) chips.push({ label: "AIMANT", frac: p.magnetT / 8, color: "#fbbf24" });
-    if (p.phaseT > 0) chips.push({ label: "PHASE", frac: p.phaseT / 4, color: "#34d399" });
-    if (p.doubleT > 0) chips.push({ label: "DOUBLE", frac: p.doubleT / 10, color: "#fb7185" });
+    if (p.doubleT > 0) chips.push({ label: "POINTS ×2", frac: p.doubleT / 10, color: "#fb7185" });
+    if (p.liftT > 0) chips.push({ label: "LÉVITATION", frac: p.liftT / 6, color: "#6ee7b7" });
+    if (p.comboT > 0) chips.push({ label: "COMBO +1", frac: p.comboT / 8, color: "#fbbf24" });
     if (p.shieldCharges > 0) chips.push({ label: `BOUCLIER ×${p.shieldCharges}`, frac: p.shieldCharges / 3, color: "#22d3ee" });
     ctx.textAlign = "left";
     chips.forEach((c, i) => {
