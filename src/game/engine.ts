@@ -15,7 +15,7 @@ export interface GameStats {
   creditsEarned: number;
 }
 
-type PowerType = "shield" | "slowmo" | "magnet" | "double" | "lift" | "combo" | "shuffle";
+type PowerType = "shield" | "slowmo" | "magnet" | "double" | "combo" | "shuffle";
 
 export type SkinId = "classic"|"plasma"|"toxic"|"sunset"|"ice"|"void"|"cobalt"|"crimson"|"sandstorm"|"digital"|"carbon"|"royal"|"hazard"|"aurora"|"obsidian"|"titan"|"eclipse"|"inferno"|"overdrive"|"apex"|"warborn"|"headhunter"|"immortal"|"vanguard"|"overlord"|"spectral"|"nebula"|"prism"|"royalflare"|"deepsea"|"rosequartz"|"cyberpunk"|"goldrush"|"ghostwire"|"starlight"|"venomwave"|"frostbite"|"bloodmoon"|"neonviper"|"galaxy"|"chromatic"|"sunken"|"emberstorm"|"ultraviolet"|"hologram"|"singularity"|"streakskin"|"cybernova"|"ionstorm"|"phantomx"|"radiant"|"abyssal"|"matrix"|"novaedge"|"paradox"|"overclock"|"arcticpulse"|"redshift"|"circuitgold"|"deepnova"|"toxicbyte"|"starlancer";
 export type TrailId = "comet"|"lightning"|"embers"|"prism"|"glitch"|"aurora"|"void"|"stardust"|"rainbow"|"toxicmist"|"pinknova"|"blueflame"|"sunflare"|"pixelstorm"|"moonlight"|"dragon"|"sakura"|"electric"|"arctic"|"golden"|"cyberstream"|"blackhole"|"dreamwave"|"lavacosmic"|"streaktrail"|"iontrail"|"nebularush"|"glacier"|"voltage"|"spectraltrail"|"quantum"|"starfall";
@@ -262,7 +262,6 @@ export class GameEngine {
     slowmoT: 0,
     magnetT: 0,
     doubleT: 0,
-    liftT: 0,
     comboT: 0,
   };
 
@@ -387,7 +386,6 @@ export class GameEngine {
       slowmoT: 0,
       magnetT: 0,
       doubleT: 0,
-      liftT: 0,
       comboT: 0,
     };
     this.spikesL = this.genWall();
@@ -539,10 +537,9 @@ export class GameEngine {
     const { arena, u } = this;
     // Répartition pondérée : les probabilités totalisent 100 %.
     const drops: { type: PowerType; weight: number }[] = [
-      { type: "shield", weight: 20 }, { type: "slowmo", weight: 16 },
-      { type: "magnet", weight: 16 }, { type: "double", weight: 16 },
-      { type: "lift", weight: 10 }, { type: "combo", weight: 8 },
-      { type: "shuffle", weight: 14 },
+      { type: "shield", weight: 22 }, { type: "slowmo", weight: 18 },
+      { type: "magnet", weight: 18 }, { type: "double", weight: 18 },
+      { type: "combo", weight: 9 }, { type: "shuffle", weight: 15 },
     ];
     const roll = Math.random() * drops.reduce((sum, drop) => sum + drop.weight, 0);
     let cursor = 0;
@@ -646,7 +643,6 @@ export class GameEngine {
     p.slowmoT = Math.max(0, p.slowmoT - dt);
     p.magnetT = Math.max(0, p.magnetT - dt);
     p.doubleT = Math.max(0, p.doubleT - dt);
-    p.liftT = Math.max(0, p.liftT - dt);
     p.comboT = Math.max(0, p.comboT - dt);
     if (this.randomSkinT > 0) {
       this.randomSkinT = Math.max(0, this.randomSkinT - dt);
@@ -671,7 +667,7 @@ export class GameEngine {
     // physique joueur
     const spd = this.speed();
     this.maxSpeed = Math.max(this.maxSpeed, spd / u);
-    p.vy = Math.min(p.vy + 1950 * u * (p.liftT > 0 ? 0.62 : 1) * wdt, 850 * u);
+    p.vy = Math.min(p.vy + 1950 * u * wdt, 850 * u);
     p.y += p.vy * wdt;
     p.x += p.dir * spd * wdt;
     p.squash += (0 - p.squash) * Math.min(1, dt * 9);
@@ -865,10 +861,6 @@ export class GameEngine {
       p.doubleT = 10;
       this.float(p.x, p.y - 30 * this.u, "POINTS ×2", "#fb7185", 15 * this.uh + 3);
       this.burst(p.x, p.y, 22, "#fb7185", 210 * this.u, 0.6, 2.8 * this.u);
-    } else if (type === "lift") {
-      p.liftT = 6;
-      this.float(p.x, p.y - 30 * this.u, "LÉVITATION // GRAVITÉ RÉDUITE", "#6ee7b7", 13 * this.uh + 3);
-      this.burst(p.x, p.y, 20, "#6ee7b7", 190 * this.u, 0.55, 2.7 * this.u);
     } else if (type === "combo") {
       p.comboT = 8;
       this.float(p.x, p.y - 30 * this.u, "COMBO // +1 PAR REBOND", "#fbbf24", 13 * this.uh + 3);
@@ -1405,7 +1397,7 @@ export class GameEngine {
       const blink = pw.ttl - pw.age < 2 ? (Math.sin(this.bgTime * 14) > 0 ? 1 : 0.3) : 1;
       const bob = Math.sin(this.bgTime * 3 + pw.x) * 3 * u;
       const s = 15 * u;
-      const color = pw.type === "shield" ? "#22d3ee" : pw.type === "slowmo" ? "#a78bfa" : pw.type === "magnet" ? "#fbbf24" : pw.type === "double" ? "#fb7185" : pw.type === "lift" ? "#6ee7b7" : "#fbbf24";
+      const color = pw.type === "shield" ? "#22d3ee" : pw.type === "slowmo" ? "#a78bfa" : pw.type === "magnet" ? "#fbbf24" : pw.type === "double" ? "#fb7185" : "#fbbf24";
       ctx.save();
       ctx.globalAlpha = blink;
       ctx.translate(pw.x, pw.y + bob);
@@ -1424,7 +1416,7 @@ export class GameEngine {
 
   private drawPowerIcon(type: PowerType, x: number, y: number, u: number): void {
     const { ctx } = this;
-    const color = type === "shield" ? "#67e8f9" : type === "slowmo" ? "#c4b5fd" : type === "magnet" ? "#fde68a" : type === "double" ? "#fda4af" : type === "lift" ? "#6ee7b7" : type === "combo" ? "#fbbf24" : "#e879f9";
+    const color = type === "shield" ? "#67e8f9" : type === "slowmo" ? "#c4b5fd" : type === "magnet" ? "#fde68a" : type === "double" ? "#fda4af" : type === "combo" ? "#fbbf24" : "#e879f9";
     ctx.strokeStyle = color;
     ctx.fillStyle = color;
     ctx.lineWidth = 2 * u;
@@ -1471,8 +1463,6 @@ export class GameEngine {
       ctx.fillRect(x + 4.8 * u, y + 5 * u, 3.2 * u, 3 * u);
     } else if (type === "double") {
       ctx.font = `bold ${12*u}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("×2",x,y);
-    } else if (type === "lift") {
-      ctx.beginPath(); ctx.moveTo(x,y+7*u); ctx.lineTo(x,y-6*u); ctx.moveTo(x-5*u,y-1*u); ctx.lineTo(x,y-7*u); ctx.lineTo(x+5*u,y-1*u); ctx.stroke();
     } else if (type === "combo") {
       ctx.font = `bold ${12*u}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("+1",x,y);
     } else {
@@ -1632,7 +1622,6 @@ export class GameEngine {
     if (p.slowmoT > 0) chips.push({ label: "RALENTI", frac: p.slowmoT / 6, color: "#a78bfa" });
     if (p.magnetT > 0) chips.push({ label: "AIMANT", frac: p.magnetT / 8, color: "#fbbf24" });
     if (p.doubleT > 0) chips.push({ label: "POINTS ×2", frac: p.doubleT / 10, color: "#fb7185" });
-    if (p.liftT > 0) chips.push({ label: "LÉVITATION", frac: p.liftT / 6, color: "#6ee7b7" });
     if (p.comboT > 0) chips.push({ label: "COMBO +1", frac: p.comboT / 8, color: "#fbbf24" });
     if (p.shieldCharges > 0) chips.push({ label: `BOUCLIER ×${p.shieldCharges}`, frac: p.shieldCharges / 3, color: "#22d3ee" });
     ctx.textAlign = "left";
