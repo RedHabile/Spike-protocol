@@ -188,6 +188,13 @@ const BACKGROUND_THEMES = [
   { score: 100, top: "#100526", mid: "#2a0b50", bottom: "#05020e", halo: "rgba(192,132,252,0.22)", grid: "rgba(196,181,253,0.10)", data: "196,181,253", style: "rings" },
 ] as const;
 
+const SECRET_THEMES = [
+  { top: "#070510", mid: "#24103d", bottom: "#03020a", halo: "rgba(192,132,252,0.28)", grid: "rgba(216,180,254,0.13)", data: "192,132,252", style: "rings", name: "NÉBULEUSE FANTÔME" },
+  { top: "#001b22", mid: "#00505a", bottom: "#00090e", halo: "rgba(45,212,191,0.25)", grid: "rgba(94,234,212,0.13)", data: "45,212,191", style: "scan", name: "ABYSSE NÉON" },
+  { top: "#240509", mid: "#68152b", bottom: "#100208", halo: "rgba(251,113,133,0.25)", grid: "rgba(251,113,133,0.13)", data: "251,113,133", style: "sun", name: "SOLEIL NOIR" },
+  { top: "#111500", mid: "#394600", bottom: "#070900", halo: "rgba(217,249,157,0.23)", grid: "rgba(217,249,157,0.13)", data: "217,249,157", style: "matrix", name: "JARDIN TOXIQUE" },
+] as const;
+
 const rankFor = (score: number): string => {
   if (score >= 100) return "FANTÔME";
   if (score >= 50) return "NETRUNNER";
@@ -233,6 +240,11 @@ export class GameEngine {
   private bgTime = 0;
   private bgThemeIndex = 0;
   private previousBgThemeIndex = 0;
+  private bgOverride: (typeof SECRET_THEMES)[number] | null = null;
+  private bgPreviousOverride: (typeof SECRET_THEMES)[number] | null = null;
+  private discoveryBannerT = 0;
+  private discoveryBannerName = "";
+  private discoveredThemes = new Set<string>();
   private bgTransitionStart = 0;
   private glitchT = 0;
   private nextGlitch = 2.5;
@@ -281,6 +293,7 @@ export class GameEngine {
 
     try {
       this.best = Number(localStorage.getItem("spike-best") ?? 0) || 0;
+      this.discoveredThemes = new Set(JSON.parse(localStorage.getItem("spike-discovered-themes") ?? "[]"));
     } catch {
       this.best = 0;
     }
@@ -351,6 +364,9 @@ export class GameEngine {
   private reset(): void {
     const { arena, u } = this;
     this.score = 0;
+    this.bgOverride = null;
+    this.bgPreviousOverride = null;
+    this.discoveryBannerT = 0;
     this.randomSkinId = null;
     this.randomSkinT = 0;
     this.newBest = false;
@@ -645,6 +661,7 @@ export class GameEngine {
     while (lv + 1 < THREAT_STEPS.length && this.score >= THREAT_STEPS[lv + 1]) lv++;
     if (lv > this.level) {
       this.level = lv;
+      this.trySecretThemeDiscovery();
       this.sound.threat();
       this.float(arena.x + arena.w / 2, arena.y + arena.h * 0.34, `NIVEAU DE MENACE 0${lv}`, "#f472b6", 20 * this.uh + 4);
       this.flash = { r: 244, g: 114, b: 182, a: 0.12 };
@@ -979,6 +996,26 @@ export class GameEngine {
     ctx.restore();
   }
 
+  private trySecretThemeDiscovery(): void {
+    this.bgPreviousOverride = this.bgOverride;
+    this.bgOverride = null;
+    if (Math.random() >= 0.10) {
+      this.bgTransitionStart = this.bgTime;
+      return;
+    }
+    const available = SECRET_THEMES.filter((theme) => theme.name !== this.bgOverride?.name);
+    const theme = available[Math.floor(Math.random() * available.length)] ?? SECRET_THEMES[0];
+    this.bgOverride = theme;
+    this.bgTransitionStart = this.bgTime;
+    this.discoveryBannerName = theme.name;
+    this.discoveryBannerT = 4.2;
+    if (!this.discoveredThemes.has(theme.name)) {
+      this.discoveredThemes.add(theme.name);
+      try { localStorage.setItem("spike-discovered-themes", JSON.stringify([...this.discoveredThemes])); } catch { /* stockage indisponible */ }
+      this.float(this.arena.x + this.arena.w / 2, this.arena.y + this.arena.h * 0.42, `DÉCOUVERTE : ${theme.name}`, "#f0abfc", 17 * this.uh + 3);
+    }
+  }
+
   private renderBackground(): void {
     const { ctx, w, h } = this;
     const nextIndex = BACKGROUND_THEMES.reduce((best, item, index) => this.score >= item.score ? index : best, 0);
@@ -988,8 +1025,8 @@ export class GameEngine {
       this.bgTransitionStart = this.bgTime;
     }
     const progress = clamp((this.bgTime - this.bgTransitionStart) / 1.35, 0, 1);
-    const theme = BACKGROUND_THEMES[this.bgThemeIndex];
-    const previous = BACKGROUND_THEMES[this.previousBgThemeIndex];
+    const theme = this.bgOverride ?? BACKGROUND_THEMES[this.bgThemeIndex];
+    const previous = this.bgPreviousOverride ?? BACKGROUND_THEMES[this.previousBgThemeIndex];
 
     // Fondu entre les deux palettes.
     const drawBase = (palette: typeof BACKGROUND_THEMES[number], alpha: number) => {
@@ -1063,6 +1100,34 @@ export class GameEngine {
       }
     }
     ctx.restore();
+
+    // Bandeau de découverte rare, au-dessus du décor mais hors de la zone HUD.
+    if (this.discoveryBannerT > 0) {
+      this.discoveryBannerT = Math.max(0, this.discoveryBannerT - 1 / 60);
+      const fade = Math.min(1, this.discoveryBannerT * 2, (4.2 - this.discoveryBannerT) * 3);
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, fade);
+      const bannerW = Math.min(w * 0.82, 440 * this.u);
+      const bannerH = 58 * this.uh;
+      const bx = (w - bannerW) / 2, by = h * 0.16;
+      ctx.fillStyle = "rgba(5,8,20,0.88)";
+      ctx.strokeStyle = `rgba(${theme.data},0.9)`;
+      ctx.lineWidth = 1.5;
+      ctx.shadowColor = `rgba(${theme.data},0.7)`;
+      ctx.shadowBlur = 22;
+      ctx.fillRect(bx, by, bannerW, bannerH);
+      ctx.strokeRect(bx, by, bannerW, bannerH);
+      ctx.shadowBlur = 0;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#e9d5ff";
+      ctx.font = `700 ${Math.max(10, 10 * this.uh)}px monospace`;
+      ctx.fillText("ANOMALIE VISUELLE DÉCOUVERTE", w / 2, by + bannerH * 0.31);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `900 ${Math.max(13, 16 * this.uh)}px monospace`;
+      ctx.fillText(this.discoveryBannerName, w / 2, by + bannerH * 0.69, bannerW - 20);
+      ctx.restore();
+    }
 
     // Grille et flux de données de la nouvelle ambiance.
     ctx.save();
