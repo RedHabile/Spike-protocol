@@ -179,7 +179,8 @@ const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const GLYPHS = "01ΣΩ∆#%&$@!?<>/|=+*×¤§µ";
 const THREAT_STEPS = [0, 10, 22, 38, 58, 80, 110, 145];
-const BACKGROUND_THEMES = [
+type BackgroundTheme = { score?: number; top: string; mid: string; bottom: string; halo: string; grid: string; data: string; style: string; name?: string };
+const BACKGROUND_THEMES: BackgroundTheme[] = [
   { score: 0, top: "#020711", mid: "#071827", bottom: "#02040b", halo: "rgba(34,211,238,0.12)", grid: "rgba(103,232,249,0.08)", data: "34,211,238", style: "circuit" },
   { score: 10, top: "#160522", mid: "#351044", bottom: "#090313", halo: "rgba(232,60,255,0.20)", grid: "rgba(232,121,249,0.10)", data: "232,121,249", style: "stars" },
   { score: 25, top: "#071b08", mid: "#123b12", bottom: "#030b05", halo: "rgba(163,230,53,0.17)", grid: "rgba(190,242,100,0.09)", data: "190,242,100", style: "matrix" },
@@ -188,7 +189,7 @@ const BACKGROUND_THEMES = [
   { score: 100, top: "#100526", mid: "#2a0b50", bottom: "#05020e", halo: "rgba(192,132,252,0.22)", grid: "rgba(196,181,253,0.10)", data: "196,181,253", style: "rings" },
 ] as const;
 
-const SECRET_THEMES = [
+const SECRET_THEMES: BackgroundTheme[] = [
   { top: "#070510", mid: "#24103d", bottom: "#03020a", halo: "rgba(192,132,252,0.28)", grid: "rgba(216,180,254,0.13)", data: "192,132,252", style: "rings", name: "NÉBULEUSE FANTÔME" },
   { top: "#001b22", mid: "#00505a", bottom: "#00090e", halo: "rgba(45,212,191,0.25)", grid: "rgba(94,234,212,0.13)", data: "45,212,191", style: "scan", name: "ABYSSE NÉON" },
   { top: "#240509", mid: "#68152b", bottom: "#100208", halo: "rgba(251,113,133,0.25)", grid: "rgba(251,113,133,0.13)", data: "251,113,133", style: "sun", name: "SOLEIL NOIR" },
@@ -240,8 +241,8 @@ export class GameEngine {
   private bgTime = 0;
   private bgThemeIndex = 0;
   private previousBgThemeIndex = 0;
-  private bgOverride: (typeof SECRET_THEMES)[number] | null = null;
-  private bgPreviousOverride: (typeof SECRET_THEMES)[number] | null = null;
+  private bgOverride: BackgroundTheme | null = null;
+  private bgPreviousOverride: BackgroundTheme | null = null;
   private discoveryBannerT = 0;
   private discoveryBannerName = "";
   private discoveredThemes = new Set<string>();
@@ -1168,7 +1169,7 @@ export class GameEngine {
     this.renderElectricDetails(theme);
   }
 
-  private renderElectricDetails(theme: typeof BACKGROUND_THEMES[number]): void {
+  private renderElectricDetails(theme: BackgroundTheme): void {
     const { ctx, w, h, arena } = this;
     const rgb = theme.data;
     const t = this.bgTime;
