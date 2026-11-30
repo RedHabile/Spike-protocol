@@ -15,7 +15,7 @@ export interface GameStats {
   creditsEarned: number;
 }
 
-type PowerType = "shield" | "slowmo" | "magnet" | "double" | "lift" | "combo";
+type PowerType = "shield" | "slowmo" | "magnet" | "double" | "lift" | "combo" | "shuffle";
 
 export type SkinId = "classic"|"plasma"|"toxic"|"sunset"|"ice"|"void"|"cobalt"|"crimson"|"sandstorm"|"digital"|"carbon"|"royal"|"hazard"|"aurora"|"obsidian"|"titan"|"eclipse"|"inferno"|"overdrive"|"apex"|"warborn"|"headhunter"|"immortal"|"vanguard"|"overlord"|"spectral"|"nebula"|"prism"|"royalflare"|"deepsea"|"rosequartz"|"cyberpunk"|"goldrush"|"ghostwire"|"starlight"|"venomwave"|"frostbite"|"bloodmoon"|"neonviper"|"galaxy"|"chromatic"|"sunken"|"emberstorm"|"ultraviolet"|"hologram"|"singularity"|"streakskin"|"cybernova"|"ionstorm"|"phantomx"|"radiant"|"abyssal"|"matrix"|"novaedge"|"paradox"|"overclock"|"arcticpulse"|"redshift"|"circuitgold"|"deepnova"|"toxicbyte"|"starlancer";
 export type TrailId = "comet"|"lightning"|"embers"|"prism"|"glitch"|"aurora"|"void"|"stardust"|"rainbow"|"toxicmist"|"pinknova"|"blueflame"|"sunflare"|"pixelstorm"|"moonlight"|"dragon"|"sakura"|"electric"|"arctic"|"golden"|"cyberstream"|"blackhole"|"dreamwave"|"lavacosmic"|"streaktrail"|"iontrail"|"nebularush"|"glacier"|"voltage"|"spectraltrail"|"quantum"|"starfall";
@@ -221,9 +221,11 @@ export class GameEngine {
   private maxSpeed = 0;
   private level = 0;
   private skinId: SkinId = "classic";
+  private randomSkinId: SkinId | null = null;
+  private randomSkinT = 0;
   private trailId: TrailId = "comet";
 
-  private get skin() { return SKINS.find((s) => s.id === this.skinId) ?? SKINS[0]; }
+  private get skin() { return SKINS.find((s) => s.id === (this.randomSkinId ?? this.skinId)) ?? SKINS[0]; }
 
   setSkin(id: SkinId): void { this.skinId = id; }
   setTrail(id: TrailId): void { this.trailId = id; }
@@ -349,6 +351,8 @@ export class GameEngine {
   private reset(): void {
     const { arena, u } = this;
     this.score = 0;
+    this.randomSkinId = null;
+    this.randomSkinT = 0;
     this.newBest = false;
     this.shardsCollected = 0;
     this.playTime = 0;
@@ -516,11 +520,12 @@ export class GameEngine {
 
   private spawnPowerup(): void {
     const { arena, u } = this;
-    // Chances de base : bouclier 24 %, ralenti 18 %, aimant 18 %, points x2 18 %, lévitation 12 %, combo 10 %.
+    // Répartition pondérée : les probabilités totalisent 100 %.
     const drops: { type: PowerType; weight: number }[] = [
-      { type: "shield", weight: 24 }, { type: "slowmo", weight: 18 },
-      { type: "magnet", weight: 18 }, { type: "double", weight: 18 },
-      { type: "lift", weight: 12 }, { type: "combo", weight: 10 },
+      { type: "shield", weight: 20 }, { type: "slowmo", weight: 16 },
+      { type: "magnet", weight: 16 }, { type: "double", weight: 16 },
+      { type: "lift", weight: 10 }, { type: "combo", weight: 8 },
+      { type: "shuffle", weight: 14 },
     ];
     const roll = Math.random() * drops.reduce((sum, drop) => sum + drop.weight, 0);
     let cursor = 0;
@@ -626,6 +631,13 @@ export class GameEngine {
     p.doubleT = Math.max(0, p.doubleT - dt);
     p.liftT = Math.max(0, p.liftT - dt);
     p.comboT = Math.max(0, p.comboT - dt);
+    if (this.randomSkinT > 0) {
+      this.randomSkinT = Math.max(0, this.randomSkinT - dt);
+      if (this.randomSkinT === 0) {
+        this.randomSkinId = null;
+        this.float(p.x, p.y - 30 * u, "SKIN RESTAURÉ", "#67e8f9", 12 * this.uh + 3);
+      }
+    }
     p.invuln = Math.max(0, p.invuln - dt);
 
     // niveau de menace
@@ -839,10 +851,17 @@ export class GameEngine {
       p.liftT = 6;
       this.float(p.x, p.y - 30 * this.u, "LÉVITATION // GRAVITÉ RÉDUITE", "#6ee7b7", 13 * this.uh + 3);
       this.burst(p.x, p.y, 20, "#6ee7b7", 190 * this.u, 0.55, 2.7 * this.u);
-    } else {
+    } else if (type === "combo") {
       p.comboT = 8;
       this.float(p.x, p.y - 30 * this.u, "COMBO // +1 PAR REBOND", "#fbbf24", 13 * this.uh + 3);
       this.burst(p.x, p.y, 20, "#fbbf24", 190 * this.u, 0.55, 2.7 * this.u);
+    } else {
+      const candidates = SKINS.filter((skin) => skin.id !== this.skinId);
+      const selected = candidates[Math.floor(Math.random() * candidates.length)] ?? SKINS[0];
+      this.randomSkinId = selected.id;
+      this.randomSkinT = 10;
+      this.float(p.x, p.y - 30 * this.u, "SKIN SHUFFLE // 10 SECONDES", "#e879f9", 13 * this.uh + 3);
+      this.burst(p.x, p.y, 26, selected.glow, 220 * this.u, 0.7, 3 * this.u);
     }
   }
 
@@ -1338,7 +1357,7 @@ export class GameEngine {
 
   private drawPowerIcon(type: PowerType, x: number, y: number, u: number): void {
     const { ctx } = this;
-    const color = type === "shield" ? "#67e8f9" : type === "slowmo" ? "#c4b5fd" : type === "magnet" ? "#fde68a" : type === "double" ? "#fda4af" : type === "lift" ? "#6ee7b7" : "#fbbf24";
+    const color = type === "shield" ? "#67e8f9" : type === "slowmo" ? "#c4b5fd" : type === "magnet" ? "#fde68a" : type === "double" ? "#fda4af" : type === "lift" ? "#6ee7b7" : type === "combo" ? "#fbbf24" : "#e879f9";
     ctx.strokeStyle = color;
     ctx.fillStyle = color;
     ctx.lineWidth = 2 * u;
@@ -1387,8 +1406,11 @@ export class GameEngine {
       ctx.font = `bold ${12*u}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("×2",x,y);
     } else if (type === "lift") {
       ctx.beginPath(); ctx.moveTo(x,y+7*u); ctx.lineTo(x,y-6*u); ctx.moveTo(x-5*u,y-1*u); ctx.lineTo(x,y-7*u); ctx.lineTo(x+5*u,y-1*u); ctx.stroke();
-    } else {
+    } else if (type === "combo") {
       ctx.font = `bold ${12*u}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("+1",x,y);
+    } else {
+      ctx.font = `bold ${13*u}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("?",x,y);
+      ctx.beginPath(); ctx.arc(x, y, 8.5 * u, 0, TAU); ctx.stroke();
     }
   }
 
