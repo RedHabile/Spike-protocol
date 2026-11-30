@@ -33,8 +33,8 @@ function LeaderboardPanel({onClose}:{onClose:()=>void}) {
   const rows=mode==="score"?entries:playtimeEntries;
   const top=rows.slice(0,3);
   return createPortal(
-    <div className="leaderboard-backdrop fixed inset-0 z-[100] flex items-center justify-center bg-[#020610]/90 p-2 backdrop-blur-xl sm:p-5" role="dialog" aria-modal="true" aria-label="Classement mondial" onMouseDown={event=>{if(event.target===event.currentTarget)onClose();}}>
-      <section className="leaderboard-window flex h-[min(860px,calc(100dvh-16px))] min-h-0 w-full max-w-5xl flex-col overflow-hidden sm:h-[min(860px,calc(100dvh-40px))]">
+    <div className="leaderboard-backdrop fixed inset-0 z-[99999] flex items-center justify-center bg-[#020610]/95 p-2 backdrop-blur-xl sm:p-5" style={{position:"fixed",inset:0,zIndex:99999,width:"100vw",height:"100dvh"}} role="dialog" aria-modal="true" aria-label="Classement mondial" onMouseDown={event=>{if(event.target===event.currentTarget)onClose();}}>
+      <section className="leaderboard-window flex h-[calc(100dvh-16px)] min-h-0 w-full max-w-5xl flex-col overflow-hidden sm:h-[min(860px,calc(100dvh-40px))]">
         <header className="leaderboard-header flex shrink-0 items-center justify-between gap-3 px-4 py-4 sm:px-7 sm:py-5">
           <div className="min-w-0">
             <div className="flex items-center gap-2 font-mono text-[9px] tracking-[0.28em] text-cyan-300/80"><Globe className="h-3.5 w-3.5"/> SPIKE NETWORK <span className="text-slate-600">// LIVE DATA</span></div>
@@ -60,7 +60,7 @@ function LeaderboardPanel({onClose}:{onClose:()=>void}) {
             {top.map((entry,index)=>{
               const rank=index+1;
               const value=mode==="score"?(entry as LeaderboardEntry).best_score.toLocaleString("fr-FR"):formatPlaytime(Number((entry as PlaytimeEntry).total_seconds));
-              return <div key={`${entry.player_name}-podium-${rank}`} className={`leaderboard-podium-card podium-${rank} leaderboard-enter`} style={{animationDelay:`${index*90}ms`}>
+              return <div key={`${entry.player_name}-podium-${rank}`} className={`leaderboard-podium-card podium-${rank} leaderboard-enter`} style={{ animationDelay: `${index * 90}ms` }}>
                 <span className="leaderboard-medal">{rank===1?"01 / ELITE":rank===2?"02 / PRO":"03 / ACE"}</span>
                 <strong className="mt-2 block truncate font-display text-xs text-slate-100 sm:text-base">{entry.player_name}</strong>
                 <span className="mt-1 block truncate font-mono text-sm font-bold text-cyan-200 sm:text-xl">{value}</span>
@@ -133,6 +133,7 @@ export function StartScreen({ best, selectedSkin, profile, countdown, accountCon
       <h1 className="command-title glitch font-display text-[13vw] leading-[0.9] font-bold tracking-tight text-slate-100 uppercase sm:text-7xl md:text-8xl" data-text="SPIKE">SPIKE</h1>
       <h2 className="command-subtitle glitch neon-text-cyan font-display text-[10vw] leading-[1.05] font-bold tracking-[0.08em] text-cyan-300 uppercase sm:text-6xl" data-text="PROTOCOL">PROTOCOL</h2>
       <p className="mt-3 max-w-md font-mono text-[10px] leading-relaxed tracking-wide text-slate-400 sm:text-xs">Survivez aux pointes. Collectez les éclats. Faites évoluer votre opérateur.</p>
+      <div className="command-actions mt-3 flex w-full max-w-lg flex-col gap-2 sm:flex-row"><button onClick={startGame} className="cyber-btn cyber-btn-primary flex-1 px-8 py-4 text-xs font-bold tracking-[0.3em]"><span className="inline-flex items-center justify-center gap-3"><Play className="h-4 w-4 fill-current"/>INITIALISER</span></button><button onClick={()=>setShowLeaderboard(true)} className="cyber-btn cyber-btn-ghost flex-1 px-5 py-4 text-xs font-bold tracking-[0.2em]"><span className="inline-flex items-center justify-center gap-2"><Trophy className="h-4 w-4 text-amber-300"/>CLASSEMENT</span></button></div>
       <div className={`mt-3 w-full max-w-2xl border p-3 text-left font-mono text-[9px] leading-relaxed ${accountConnected?"border-emerald-400/30 bg-emerald-400/5 text-emerald-200":"border-cyan-400/30 bg-cyan-400/5 text-cyan-100"}`}>
         <strong className="block tracking-wider">{accountConnected?"COMPTE CONNECTÉ":"CONSEIL : CONNECTE-TOI AVEC GMAIL"}</strong>
         {accountConnected
@@ -146,7 +147,7 @@ export function StartScreen({ best, selectedSkin, profile, countdown, accountCon
       </div>
       <div className="mt-2 h-2 w-full max-w-2xl overflow-hidden bg-slate-800"><div className="h-full bg-cyan-300 transition-all" style={{width:`${Math.min(100,xp/needed*100)}%`}}/></div>
       <div className="mt-1 flex w-full max-w-2xl justify-between font-mono text-[8px] text-slate-500"><span>{xp}/{needed} XP POUR LE NIVEAU {level+1}</span><span>{profile.unlockedSkins.length}/{SKINS.length} SKINS DÉBLOQUÉS</span></div>
-      <div className="command-actions mt-3 flex w-full max-w-lg flex-col gap-2 sm:flex-row"><button onClick={startGame} className="cyber-btn cyber-btn-primary flex-1 px-8 py-4 text-xs font-bold tracking-[0.3em]"><span className="inline-flex items-center justify-center gap-3"><Play className="h-4 w-4 fill-current"/>INITIALISER</span></button><button onClick={()=>setShowLeaderboard(true)} className="cyber-btn cyber-btn-ghost flex-1 px-5 py-4 text-xs font-bold tracking-[0.2em]"><span className="inline-flex items-center justify-center gap-2"><Trophy className="h-4 w-4 text-amber-300"/>CLASSEMENT</span></button></div>
+      
       {showLeaderboard&&<LeaderboardPanel onClose={()=>setShowLeaderboard(false)}/ >}
       <div className="command-records mt-4 flex flex-wrap justify-center gap-5 font-mono text-[9px] tracking-[0.18em] text-slate-500"><span>RECORD <b className="text-amber-300">{best}</b></span><span>MISSIONS <b className="text-cyan-300">{profile.runs}</b></span><span>ÉCLATS <b className="text-cyan-300">{profile.totalShards}</b></span></div>
       <nav className="menu-navigation mt-7 grid w-full grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Sections du profil">
