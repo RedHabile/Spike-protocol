@@ -179,7 +179,7 @@ const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const GLYPHS = "01ΣΩ∆#%&$@!?<>/|=+*×¤§µ";
 const THREAT_STEPS = [0, 10, 22, 38, 58, 80, 110, 145];
-type BackgroundTheme = { score?: number; top: string; mid: string; bottom: string; halo: string; grid: string; data: string; style: string; name?: string };
+type BackgroundTheme = { score: number; top: string; mid: string; bottom: string; halo: string; grid: string; data: string; style: string; name?: string };
 const BACKGROUND_THEMES: BackgroundTheme[] = [
   { score: 0, top: "#020711", mid: "#071827", bottom: "#02040b", halo: "rgba(34,211,238,0.12)", grid: "rgba(103,232,249,0.08)", data: "34,211,238", style: "circuit" },
   { score: 10, top: "#160522", mid: "#351044", bottom: "#090313", halo: "rgba(232,60,255,0.20)", grid: "rgba(232,121,249,0.10)", data: "232,121,249", style: "stars" },
@@ -190,10 +190,10 @@ const BACKGROUND_THEMES: BackgroundTheme[] = [
 ] as const;
 
 const SECRET_THEMES: BackgroundTheme[] = [
-  { top: "#070510", mid: "#24103d", bottom: "#03020a", halo: "rgba(192,132,252,0.28)", grid: "rgba(216,180,254,0.13)", data: "192,132,252", style: "rings", name: "NÉBULEUSE FANTÔME" },
-  { top: "#001b22", mid: "#00505a", bottom: "#00090e", halo: "rgba(45,212,191,0.25)", grid: "rgba(94,234,212,0.13)", data: "45,212,191", style: "scan", name: "ABYSSE NÉON" },
-  { top: "#240509", mid: "#68152b", bottom: "#100208", halo: "rgba(251,113,133,0.25)", grid: "rgba(251,113,133,0.13)", data: "251,113,133", style: "sun", name: "SOLEIL NOIR" },
-  { top: "#111500", mid: "#394600", bottom: "#070900", halo: "rgba(217,249,157,0.23)", grid: "rgba(217,249,157,0.13)", data: "217,249,157", style: "matrix", name: "JARDIN TOXIQUE" },
+  { score: 0, top: "#070510", mid: "#24103d", bottom: "#03020a", halo: "rgba(192,132,252,0.28)", grid: "rgba(216,180,254,0.13)", data: "192,132,252", style: "rings", name: "NÉBULEUSE FANTÔME" },
+  { score: 0, top: "#001b22", mid: "#00505a", bottom: "#00090e", halo: "rgba(45,212,191,0.25)", grid: "rgba(94,234,212,0.13)", data: "45,212,191", style: "scan", name: "ABYSSE NÉON" },
+  { score: 0, top: "#240509", mid: "#68152b", bottom: "#100208", halo: "rgba(251,113,133,0.25)", grid: "rgba(251,113,133,0.13)", data: "251,113,133", style: "sun", name: "SOLEIL NOIR" },
+  { score: 0, top: "#111500", mid: "#394600", bottom: "#070900", halo: "rgba(217,249,157,0.23)", grid: "rgba(217,249,157,0.13)", data: "217,249,157", style: "matrix", name: "JARDIN TOXIQUE" },
 ] as const;
 
 const rankFor = (score: number): string => {
@@ -1008,12 +1008,13 @@ export class GameEngine {
     const theme = available[Math.floor(Math.random() * available.length)] ?? SECRET_THEMES[0];
     this.bgOverride = theme;
     this.bgTransitionStart = this.bgTime;
-    this.discoveryBannerName = theme.name;
+    const discoveryName = theme.name ?? "ANOMALIE INCONNUE";
+    this.discoveryBannerName = discoveryName;
     this.discoveryBannerT = 4.2;
-    if (!this.discoveredThemes.has(theme.name)) {
-      this.discoveredThemes.add(theme.name);
+    if (!this.discoveredThemes.has(discoveryName)) {
+      this.discoveredThemes.add(discoveryName);
       try { localStorage.setItem("spike-discovered-themes", JSON.stringify([...this.discoveredThemes])); } catch { /* stockage indisponible */ }
-      this.float(this.arena.x + this.arena.w / 2, this.arena.y + this.arena.h * 0.42, `DÉCOUVERTE : ${theme.name}`, "#f0abfc", 17 * this.uh + 3);
+      this.float(this.arena.x + this.arena.w / 2, this.arena.y + this.arena.h * 0.42, `DÉCOUVERTE : ${discoveryName}`, "#f0abfc", 17 * this.uh + 3);
     }
   }
 
