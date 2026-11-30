@@ -1,5 +1,6 @@
 import { Award, Cpu, Diamond, Home, LockKeyhole, Play, RotateCcw, Timer, TriangleAlert, Zap, Trophy, X, RefreshCw, Globe } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { leaderboardConfigured, loadLeaderboard, loadPlaytimeLeaderboard, type LeaderboardEntry, type PlaytimeEntry } from "../game/leaderboard";
 import { SKINS, SHOP_SKIN_IDS, TRAILS, type GameStats, type SkinId, type TrailId } from "../game/engine";
 import { ACHIEVEMENTS, DAILY_QUESTS, getDailyShop, getDailyTrailShop, shopRemaining, questComplete, levelForXp, xpForNextLevel, xpIntoLevel, type Profile, type QuestId } from "../game/progression";
@@ -14,30 +15,87 @@ function LeaderboardPanel({onClose}:{onClose:()=>void}) {
   const [loading,setLoading]=useState(false);
   const [error,setError]=useState("");
   const [loaded,setLoaded]=useState(false);
-  const refresh=async()=>{setLoading(true);setError("");try{const [scores,times]=await Promise.all([loadLeaderboard(),loadPlaytimeLeaderboard()]);setEntries(scores);setPlaytimeEntries(times);setLoaded(true);}catch(e){setError(e instanceof Error?e.message:"Erreur de connexion.");}finally{setLoading(false);}};
-  return <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/85 p-3 backdrop-blur-md" role="dialog" aria-modal="true" aria-label="Classement mondial">
-    <div className="cyber-panel flex max-h-[88vh] w-full max-w-xl flex-col border-cyan-400/40 p-4 sm:p-6">
-      <div className="flex items-center justify-between border-b border-cyan-400/20 pb-3">
-        <div><div className="flex items-center gap-2 font-mono text-[9px] tracking-[0.3em] text-cyan-300"><Globe className="h-3.5 w-3.5"/>RÉSEAU GLOBAL</div><h2 className="mt-1 font-display text-2xl font-bold tracking-wider text-slate-100">CLASSEMENT MONDIAL</h2></div>
-        <button onClick={onClose} aria-label="Fermer" className="cyber-btn cyber-btn-ghost flex h-9 w-9 items-center justify-center"><X className="h-4 w-4"/></button>
-      </div>
-      {!leaderboardConfigured&&<div className="mt-4 border border-amber-400/30 bg-amber-400/5 p-3 font-mono text-[10px] leading-relaxed text-amber-200">
-        <strong className="block tracking-wider">CONNEXION AU SERVEUR À CONFIGURER</strong>
-        Le tableau est prêt, mais il faut créer le projet Supabase et ajouter ses deux clés dans les variables GitHub Actions pour partager les scores entre joueurs.
-      </div>}
-      <div className="mt-3 grid grid-cols-2 gap-2"><button onClick={()=>setMode("score")} className={`border px-3 py-2 font-mono text-[9px] tracking-wider ${mode==="score"?"border-cyan-300 bg-cyan-300/10 text-cyan-200":"border-slate-700 text-slate-500"}`}>MEILLEURS SCORES</button><button onClick={()=>setMode("time")} className={`border px-3 py-2 font-mono text-[9px] tracking-wider ${mode==="time"?"border-cyan-300 bg-cyan-300/10 text-cyan-200":"border-slate-700 text-slate-500"}`}>TEMPS DE JEU</button></div>
-      {leaderboardConfigured&&<button onClick={refresh} disabled={loading} className="cyber-btn cyber-btn-ghost mt-3 flex items-center justify-center gap-2 px-4 py-2 font-mono text-[10px] tracking-wider disabled:opacity-50"><RefreshCw className={`h-3.5 w-3.5 ${loading?"animate-spin":""}`}/>{loading?"SYNCHRONISATION...":"ACTUALISER LE CLASSEMENT"}</button>}
-      {error&&<p className="mt-2 font-mono text-[10px] text-rose-300">{error}</p>}
-      <div className="mt-4 min-h-0 flex-1 overflow-y-auto">
-        <div className="grid grid-cols-[2.5rem_1fr_5rem] gap-2 border-b border-slate-700 px-2 pb-2 font-mono text-[8px] tracking-widest text-slate-500"><span>RANG</span><span>OPÉRATEUR</span><span className="text-right">{mode==="score"?"RECORD":"TEMPS"}</span></div>
-        {mode==="score"?entries.map((entry,index)=><div key={`${entry.player_name}-${index}`} className={`grid grid-cols-[2.5rem_1fr_5rem] items-center gap-2 border-b border-slate-800/80 px-2 py-3 font-mono text-xs ${index===0?"bg-amber-300/5":""}`}><span className={index<3?"text-amber-300":"text-slate-500"}>{String(index+1).padStart(2,"0")}</span><span className="truncate text-slate-200">{entry.player_name}</span><strong className="text-right text-cyan-300">{entry.best_score.toLocaleString("fr-FR")}</strong></div>):playtimeEntries.map((entry,index)=><div key={`${entry.player_name}-${index}`} className={`grid grid-cols-[2.5rem_1fr_5rem] items-center gap-2 border-b border-slate-800/80 px-2 py-3 font-mono text-xs ${index===0?"bg-amber-300/5":""}`}><span className={index<3?"text-amber-300":"text-slate-500"}>{String(index+1).padStart(2,"0")}</span><span className="truncate text-slate-200">{entry.player_name}</span><strong className="text-right text-cyan-300">{formatPlaytime(Number(entry.total_seconds))}</strong></div>)}
-        {leaderboardConfigured&&loaded&&(mode==="score"?entries.length===0:playtimeEntries.length===0)&&<p className="py-8 text-center font-mono text-[10px] text-slate-500">{mode==="score"?"AUCUN SCORE ENREGISTRÉ. SOIS LE PREMIER.":"AUCUN TEMPS DE JEU ENREGISTRÉ. LANCE UNE PARTIE !"}</p>}
-        {!leaderboardConfigured&&<div className="py-8 text-center font-mono text-[10px] text-slate-600">EN ATTENTE DE LA CONNEXION AU RÉSEAU...</div>}
-        {leaderboardConfigured&&!loaded&&!loading&&<div className="py-8 text-center font-mono text-[10px] text-slate-500">Appuie sur actualiser pour récupérer les 100 meilleurs scores.</div>}
-      </div>
-      <p className="mt-3 border-t border-slate-800 pt-3 font-mono text-[8px] leading-relaxed text-slate-600">Le temps est compté uniquement pendant les parties actives. Les pauses et le menu ne sont pas comptés. Les records et le temps total sont enregistrés séparément.</p>
-    </div>
-  </div>;
+  const refresh=async()=>{
+    setLoading(true);setError("");
+    try {
+      const [scores,times]=await Promise.all([loadLeaderboard(),loadPlaytimeLeaderboard()]);
+      setEntries(scores);setPlaytimeEntries(times);setLoaded(true);
+    } catch(e) {
+      setError(e instanceof Error?e.message:"Erreur de connexion.");
+    } finally { setLoading(false); }
+  };
+  useEffect(()=>{
+    if(leaderboardConfigured) void refresh();
+    const onKeyDown=(event:KeyboardEvent)=>{if(event.key==="Escape")onClose();};
+    window.addEventListener("keydown",onKeyDown);
+    return()=>window.removeEventListener("keydown",onKeyDown);
+  },[]);
+  const rows=mode==="score"?entries:playtimeEntries;
+  const top=rows.slice(0,3);
+  return createPortal(
+    <div className="leaderboard-backdrop fixed inset-0 z-[100] flex items-center justify-center bg-[#020610]/90 p-2 backdrop-blur-xl sm:p-5" role="dialog" aria-modal="true" aria-label="Classement mondial" onMouseDown={event=>{if(event.target===event.currentTarget)onClose();}}>
+      <section className="leaderboard-window flex h-[min(860px,calc(100dvh-16px))] min-h-0 w-full max-w-5xl flex-col overflow-hidden sm:h-[min(860px,calc(100dvh-40px))]">
+        <header className="leaderboard-header flex shrink-0 items-center justify-between gap-3 px-4 py-4 sm:px-7 sm:py-5">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 font-mono text-[9px] tracking-[0.28em] text-cyan-300/80"><Globe className="h-3.5 w-3.5"/> SPIKE NETWORK <span className="text-slate-600">// LIVE DATA</span></div>
+            <h2 className="mt-1 font-display text-xl font-bold tracking-[0.08em] text-white sm:text-3xl">CLASSEMENT <span className="text-cyan-300">MONDIAL</span></h2>
+            <p className="mt-1 hidden font-mono text-[9px] tracking-wider text-slate-500 sm:block">LES MEILLEURS OPÉRATEURS DU RÉSEAU</p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <button onClick={refresh} disabled={!leaderboardConfigured||loading} aria-label="Actualiser le classement" className="leaderboard-icon-btn flex h-10 w-10 items-center justify-center disabled:opacity-40"><RefreshCw className={`h-4 w-4 ${loading?"animate-spin":""}`}/></button>
+            <button onClick={onClose} aria-label="Fermer" className="leaderboard-close flex h-10 w-10 items-center justify-center"><X className="h-5 w-5"/></button>
+          </div>
+        </header>
+        <div className="leaderboard-toolbar flex shrink-0 flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-7">
+          <div className="flex items-center gap-1 rounded-lg border border-slate-700/70 bg-black/20 p-1">
+            <button onClick={()=>setMode("score")} className={`leaderboard-tab px-4 py-2 font-mono text-[9px] tracking-wider sm:text-[10px] ${mode==="score"?"is-active":""}`}>MEILLEURS SCORES</button>
+            <button onClick={()=>setMode("time")} className={`leaderboard-tab px-4 py-2 font-mono text-[9px] tracking-wider sm:text-[10px] ${mode==="time"?"is-active":""}`}>TEMPS DE JEU</button>
+          </div>
+          <div className="flex items-center gap-2 font-mono text-[8px] tracking-wider text-slate-500"><span className={`h-1.5 w-1.5 rounded-full ${leaderboardConfigured?"bg-emerald-400":"bg-amber-400"}`}/>{leaderboardConfigured?"RÉSEAU DISPONIBLE":"RÉSEAU NON CONFIGURÉ"}</div>
+        </div>
+        {!leaderboardConfigured&&<div className="mx-4 mt-3 shrink-0 border border-amber-400/25 bg-amber-400/5 px-4 py-3 font-mono text-[9px] leading-relaxed text-amber-100/80 sm:mx-7"><strong className="mb-1 block tracking-wider text-amber-200">CONNEXION AU SERVEUR À CONFIGURER</strong>Le tableau est prêt, mais le partage des scores nécessite la configuration des clés Supabase dans GitHub Actions.</div>}
+        {error&&<p role="alert" className="mx-4 mt-3 shrink-0 font-mono text-[10px] text-rose-300 sm:mx-7">{error}</p>}
+        <main className="leaderboard-main flex min-h-0 flex-1 flex-col overflow-hidden px-4 pb-3 pt-3 sm:px-7 sm:pt-4">
+          {leaderboardConfigured&&loaded&&top.length>0&&<div className="leaderboard-podium mb-4 grid shrink-0 grid-cols-3 gap-2 sm:gap-3">
+            {top.map((entry,index)=>{
+              const rank=index+1;
+              const value=mode==="score"?(entry as LeaderboardEntry).best_score.toLocaleString("fr-FR"):formatPlaytime(Number((entry as PlaytimeEntry).total_seconds));
+              return <div key={`${entry.player_name}-podium-${rank}`} className={`leaderboard-podium-card podium-${rank} leaderboard-enter`} style={{animationDelay:`${index*90}ms`}>
+                <span className="leaderboard-medal">{rank===1?"01 / ELITE":rank===2?"02 / PRO":"03 / ACE"}</span>
+                <strong className="mt-2 block truncate font-display text-xs text-slate-100 sm:text-base">{entry.player_name}</strong>
+                <span className="mt-1 block truncate font-mono text-sm font-bold text-cyan-200 sm:text-xl">{value}</span>
+                <span className="mt-1 block font-mono text-[7px] tracking-widest text-slate-500">{mode==="score"?"POINTS":"TEMPS TOTAL"}</span>
+              </div>;
+            })}
+          </div>}
+          <div className="leaderboard-list flex min-h-0 flex-1 flex-col overflow-hidden">
+            <div className="leaderboard-list-head grid shrink-0 grid-cols-[3.5rem_minmax(0,1fr)_6rem] gap-2 px-3 py-3 font-mono text-[8px] tracking-[0.2em] text-slate-500 sm:grid-cols-[5rem_minmax(0,1fr)_9rem] sm:px-5">
+              <span>RANG</span><span>OPÉRATEUR</span><span className="text-right">{mode==="score"?"RECORD":"TEMPS"}</span>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+              {rows.map((entry,index)=>{
+                const value=mode==="score"?(entry as LeaderboardEntry).best_score.toLocaleString("fr-FR"):formatPlaytime(Number((entry as PlaytimeEntry).total_seconds));
+                return <div key={`${entry.player_name}-${index}`} className={`leaderboard-row leaderboard-enter grid grid-cols-[3.5rem_minmax(0,1fr)_6rem] items-center gap-2 px-3 py-3 sm:grid-cols-[5rem_minmax(0,1fr)_9rem] sm:px-5 ${index<3?"leaderboard-row-top":""}`} style={{animationDelay:`${Math.min(index,12)*24}ms`}}>
+                  <span className={`font-mono text-xs font-bold ${index===0?"text-amber-300":index===1?"text-slate-300":index===2?"text-orange-300":"text-slate-600"}`}>{String(index+1).padStart(2,"0")}</span>
+                  <span className="min-w-0 truncate font-mono text-[10px] tracking-wide text-slate-200 sm:text-xs">{entry.player_name}</span>
+                  <strong className="text-right font-display text-sm text-cyan-300 sm:text-base">{value}</strong>
+                </div>;
+              })}
+              {leaderboardConfigured&&loaded&&rows.length===0&&<div className="flex min-h-40 flex-col items-center justify-center text-center"><Trophy className="mb-3 h-7 w-7 text-slate-700"/><p className="font-mono text-[10px] tracking-wider text-slate-400">{mode==="score"?"AUCUN SCORE ENREGISTRÉ":"AUCUN TEMPS DE JEU ENREGISTRÉ"}</p><p className="mt-2 font-mono text-[8px] text-slate-600">SOIS LE PREMIER À INSCRIRE TON NOM.</p></div>}
+              {leaderboardConfigured&&!loaded&&!loading&&<div className="flex min-h-40 flex-col items-center justify-center text-center"><Trophy className="mb-3 h-7 w-7 text-slate-700"/><p className="font-mono text-[10px] text-slate-400">CLASSEMENT EN ATTENTE</p><button onClick={refresh} className="mt-3 font-mono text-[9px] tracking-wider text-cyan-300 hover:text-white">CHARGER LES SCORES</button></div>}
+              {loading&&!loaded&&<div className="flex min-h-40 items-center justify-center gap-3 font-mono text-[9px] tracking-wider text-cyan-200"><RefreshCw className="h-4 w-4 animate-spin"/> SYNCHRONISATION DU RÉSEAU...</div>}
+              {!leaderboardConfigured&&<div className="flex min-h-40 flex-col items-center justify-center text-center"><Globe className="mb-3 h-7 w-7 text-slate-700"/><p className="font-mono text-[10px] tracking-wider text-slate-500">EN ATTENTE DE CONNEXION</p><p className="mt-2 font-mono text-[8px] text-slate-600">LES SCORES APPARAÎTRONT ICI UNE FOIS LE SERVEUR CONFIGURÉ.</p></div>}
+            </div>
+          </div>
+        </main>
+        <footer className="leaderboard-footer flex shrink-0 items-center justify-between gap-3 px-4 py-3 sm:px-7">
+          <span className="font-mono text-[8px] tracking-wider text-slate-600">SPIKE PROTOCOL <span className="text-cyan-400/60">/</span> GLOBAL RANKING</span>
+          <span className="font-mono text-[8px] text-slate-500">{leaderboardConfigured&&loaded?`${rows.length} JOUEURS CLASSÉS`:"DONNÉES EN LIGNE"}</span>
+        </footer>
+      </section>
+    </div>,
+    document.body
+  );
 }
 
 export function StartScreen({ best, selectedSkin, profile, countdown, accountConnected, accountName, onSaveAccountName, onSelectSkin, onBuySkin, onSelectTrail, onBuyTrail, onClaimQuest, onStart }: {
