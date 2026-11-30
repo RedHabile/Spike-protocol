@@ -218,3 +218,149 @@ body {
 .spin-slow {
   animation: spin-slow 14s linear infinite;
 }
+
+
+/* ─── SPIKE PROTOCOL // Centre de contrôle ───────────────────────── */
+.command-center-menu {
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 50% 4%, rgba(12, 75, 96, 0.25), transparent 38%),
+    linear-gradient(180deg, rgba(5, 9, 17, 0.96), rgba(3, 6, 13, 0.985));
+}
+.command-grid {
+  z-index: -1;
+  opacity: 0.22;
+  background-image:
+    linear-gradient(rgba(67, 197, 220, 0.075) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(67, 197, 220, 0.075) 1px, transparent 1px);
+  background-size: 46px 46px;
+  mask-image: linear-gradient(to bottom, black, transparent 88%);
+}
+.command-aura {
+  z-index: -1;
+  width: 34rem;
+  height: 34rem;
+  border-radius: 9999px;
+  filter: blur(95px);
+  opacity: 0.12;
+  pointer-events: none;
+  animation: command-drift 18s ease-in-out infinite alternate;
+}
+.command-aura-one {
+  top: 8%;
+  left: -18rem;
+  background: #0891b2;
+}
+.command-aura-two {
+  right: -20rem;
+  top: 42%;
+  background: #2563eb;
+  animation-delay: -8s;
+}
+.command-content {
+  animation: command-content-in 0.75s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+.command-kicker {
+  padding: 0.55rem 1rem;
+  border: 1px solid rgba(34, 211, 238, 0.18);
+  background: linear-gradient(90deg, rgba(34, 211, 238, 0.08), rgba(34, 211, 238, 0.015));
+  box-shadow: 0 0 30px rgba(34, 211, 238, 0.045);
+}
+.command-title {
+  text-shadow: 0 8px 45px rgba(148, 163, 184, 0.12);
+}
+.command-subtitle {
+  filter: drop-shadow(0 0 20px rgba(34, 211, 238, 0.22));
+}
+.command-stats > div {
+  min-height: 5.5rem;
+  border-color: rgba(91, 174, 197, 0.2);
+  background:
+    linear-gradient(145deg, rgba(13, 29, 43, 0.88), rgba(5, 11, 22, 0.92));
+  box-shadow: inset 0 1px rgba(255,255,255,0.025), 0 12px 35px rgba(0,0,0,0.14);
+  transition: border-color 220ms ease, transform 220ms ease, background 220ms ease;
+}
+.command-stats > div:hover {
+  transform: translateY(-3px);
+  border-color: rgba(34, 211, 238, 0.5);
+  background: linear-gradient(145deg, rgba(13, 39, 54, 0.92), rgba(5, 11, 22, 0.96));
+}
+.command-actions .cyber-btn {
+  min-height: 3.65rem;
+}
+.command-records {
+  padding: 0.75rem 1rem;
+  border-top: 1px solid rgba(100, 116, 139, 0.16);
+  border-bottom: 1px solid rgba(100, 116, 139, 0.16);
+}
+.menu-navigation {
+  padding: 0.45rem;
+  border: 1px solid rgba(71, 123, 151, 0.2);
+  background: rgba(4, 10, 20, 0.68);
+  box-shadow: 0 18px 48px rgba(0,0,0,0.22), inset 0 1px rgba(255,255,255,0.025);
+  backdrop-filter: blur(16px);
+}
+.menu-nav-item {
+  position: relative;
+  min-height: 2.85rem;
+  overflow: hidden;
+}
+.menu-nav-item::after {
+  content: "";
+  position: absolute;
+  inset: auto 16% 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, currentColor, transparent);
+  opacity: 0;
+  transform: scaleX(0.4);
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+.menu-nav-item:hover::after,
+.menu-nav-item:focus-visible::after {
+  opacity: 0.75;
+  transform: scaleX(1);
+}
+.menu-section {
+  transform-origin: top center;
+  animation: menu-section-in 520ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+.menu-card {
+  transition: transform 220ms ease, border-color 220ms ease, background 220ms ease, box-shadow 220ms ease;
+}
+.menu-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(34, 211, 238, 0.42);
+  box-shadow: 0 12px 30px rgba(0,0,0,0.22), 0 0 22px rgba(34, 211, 238, 0.055);
+}
+.shop-item-enter {
+  opacity: 0;
+  animation: shop-item-arrive 560ms cubic-bezier(0.18, 0.78, 0.24, 1) both;
+}
+@keyframes shop-item-arrive {
+  0% { opacity: 0; transform: translateY(18px) scale(0.975); filter: blur(5px); }
+  65% { opacity: 1; filter: blur(0); }
+  100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+@keyframes menu-section-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes command-content-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes command-drift {
+  from { transform: translate3d(0, -12px, 0) scale(0.96); }
+  to { transform: translate3d(24px, 34px, 0) scale(1.08); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .command-aura, .command-content, .menu-section, .shop-item-enter {
+    animation: none !important;
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+  }
+  .menu-card, .command-stats > div, .menu-nav-item::after {
+    transition: none !important;
+  }
+}
