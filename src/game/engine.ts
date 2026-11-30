@@ -851,10 +851,17 @@ export class GameEngine {
       p.liftT = 6;
       this.float(p.x, p.y - 30 * this.u, "LÉVITATION // GRAVITÉ RÉDUITE", "#6ee7b7", 13 * this.uh + 3);
       this.burst(p.x, p.y, 20, "#6ee7b7", 190 * this.u, 0.55, 2.7 * this.u);
-    } else {
+    } else if (type === "combo") {
       p.comboT = 8;
       this.float(p.x, p.y - 30 * this.u, "COMBO // +1 PAR REBOND", "#fbbf24", 13 * this.uh + 3);
       this.burst(p.x, p.y, 20, "#fbbf24", 190 * this.u, 0.55, 2.7 * this.u);
+    } else {
+      const candidates = SKINS.filter((skin) => skin.id !== this.skinId);
+      const selected = candidates[Math.floor(Math.random() * candidates.length)] ?? SKINS[0];
+      this.randomSkinId = selected.id;
+      this.randomSkinT = 10;
+      this.float(p.x, p.y - 30 * this.u, "SKIN SHUFFLE // 10 SECONDES", "#e879f9", 13 * this.uh + 3);
+      this.burst(p.x, p.y, 26, selected.glow, 220 * this.u, 0.7, 3 * this.u);
     }
   }
 
@@ -1350,7 +1357,7 @@ export class GameEngine {
 
   private drawPowerIcon(type: PowerType, x: number, y: number, u: number): void {
     const { ctx } = this;
-    const color = type === "shield" ? "#67e8f9" : type === "slowmo" ? "#c4b5fd" : type === "magnet" ? "#fde68a" : type === "double" ? "#fda4af" : type === "lift" ? "#6ee7b7" : "#fbbf24";
+    const color = type === "shield" ? "#67e8f9" : type === "slowmo" ? "#c4b5fd" : type === "magnet" ? "#fde68a" : type === "double" ? "#fda4af" : type === "lift" ? "#6ee7b7" : type === "combo" ? "#fbbf24" : "#e879f9";
     ctx.strokeStyle = color;
     ctx.fillStyle = color;
     ctx.lineWidth = 2 * u;
@@ -1399,8 +1406,11 @@ export class GameEngine {
       ctx.font = `bold ${12*u}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("×2",x,y);
     } else if (type === "lift") {
       ctx.beginPath(); ctx.moveTo(x,y+7*u); ctx.lineTo(x,y-6*u); ctx.moveTo(x-5*u,y-1*u); ctx.lineTo(x,y-7*u); ctx.lineTo(x+5*u,y-1*u); ctx.stroke();
-    } else {
+    } else if (type === "combo") {
       ctx.font = `bold ${12*u}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("+1",x,y);
+    } else {
+      ctx.font = `bold ${13*u}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("?",x,y);
+      ctx.beginPath(); ctx.arc(x, y, 8.5 * u, 0, TAU); ctx.stroke();
     }
   }
 
