@@ -1081,6 +1081,102 @@ export class GameEngine {
         ctx.fillRect(rand(-30, 0), y, this.w * rand(0.35, 1), rand(2, 9));
       }
     }
+    this.renderElectricDetails(theme);
+  }
+
+  private renderElectricDetails(theme: typeof BACKGROUND_THEMES[number]): void {
+    const { ctx, w, h, arena } = this;
+    const rgb = theme.data;
+    const t = this.bgTime;
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    // Circuits latéraux ramifiés, avec une impulsion lumineuse animée.
+    const margins = [
+      { x: 0, width: arena.x, side: 1 },
+      { x: arena.x + arena.w, width: w - arena.x - arena.w, side: -1 },
+    ];
+    for (const margin of margins) {
+      if (margin.width < 42) continue;
+      const railX = margin.x + margin.width * (margin.side === 1 ? 0.72 : 0.28);
+      ctx.strokeStyle = `rgba(${rgb},0.12)`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(railX, 0);
+      ctx.lineTo(railX, h);
+      ctx.stroke();
+
+      for (let i = 0; i < 7; i++) {
+        const y = ((i * 149 + t * (18 + i * 2)) % (h + 100)) - 50;
+        const branch = (margin.width - 18) * (0.22 + 0.12 * Math.sin(i * 2.4));
+        const pulse = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 3.2 - i * 1.7));
+        const endX = railX + margin.side * branch;
+        ctx.strokeStyle = `rgba(${rgb},${0.12 + pulse * 0.19})`;
+        ctx.shadowColor = `rgba(${rgb},0.45)`;
+        ctx.shadowBlur = 5 * pulse;
+        ctx.beginPath();
+        ctx.moveTo(railX, y - 22);
+        ctx.lineTo(railX, y);
+        ctx.lineTo(endX, y + 13);
+        ctx.lineTo(endX, y + 31);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = `rgba(${rgb},${0.22 + pulse * 0.42})`;
+        ctx.beginPath();
+        ctx.arc(endX, y + 31, 1.5 + pulse, 0, TAU);
+        ctx.fill();
+
+        const travel = (t * (38 + i * 5) + i * 83) % 100;
+        const sparkY = y - 22 + travel * 0.53;
+        if (sparkY < y + 31) {
+          ctx.fillStyle = `rgba(220,252,255,${0.25 + pulse * 0.55})`;
+          ctx.shadowColor = `rgba(${rgb},0.9)`;
+          ctx.shadowBlur = 9;
+          ctx.fillRect(railX - 1, sparkY, 2, 5);
+          ctx.shadowBlur = 0;
+        }
+      }
+    }
+
+    // Poussières d'énergie en mouvement dans le décor.
+    for (let i = 0; i < 34; i++) {
+      const x = (i * 97.3 + Math.sin(t * 0.22 + i) * 13 + w * 0.07) % w;
+      const y = (i * 71.9 - t * (7 + i % 4) + h * 1.2) % h;
+      const pulse = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * 2 + i * 1.91));
+      ctx.fillStyle = `rgba(${rgb},${0.08 + pulse * 0.2})`;
+      ctx.shadowColor = `rgba(${rgb},0.45)`;
+      ctx.shadowBlur = i % 8 === 0 ? 8 : 3;
+      ctx.beginPath();
+      ctx.arc(x, y, (i % 8 === 0 ? 2 : 1) * (0.7 + pulse * 0.45), 0, TAU);
+      ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+
+    // Repères techniques discrets dans les coins.
+    const inset = 18, mark = 17;
+    ctx.strokeStyle = `rgba(${rgb},0.24)`;
+    ctx.lineWidth = 1;
+    for (const [x, y, sx, sy] of [
+      [inset, inset, 1, 1], [w - inset, inset, -1, 1],
+      [inset, h - inset, 1, -1], [w - inset, h - inset, -1, -1],
+    ]) {
+      ctx.beginPath();
+      ctx.moveTo(x, y + sy * mark);
+      ctx.lineTo(x, y);
+      ctx.lineTo(x + sx * mark, y);
+      ctx.stroke();
+    }
+
+    // Halo elliptique respirant autour de l'arène.
+    const cx = arena.x + arena.w / 2, cy = arena.y + arena.h / 2;
+    const ring = 0.5 + 0.5 * Math.sin(t * 0.85);
+    ctx.strokeStyle = `rgba(${rgb},${0.035 + ring * 0.035})`;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, arena.w * (0.58 + ring * 0.025), arena.h * (0.53 + ring * 0.018), 0, 0, TAU);
+    ctx.stroke();
+    ctx.restore();
   }
 
   private renderArena(): void {
