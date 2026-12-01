@@ -33,11 +33,25 @@ begin
       jsonb_set(new.profile, '{xp}', '0'::jsonb, true),
       '{credits}', '0'::jsonb, true
     );
+    new.profile := jsonb_set(new.profile, '{unlockedSkins}',
+      coalesce((select jsonb_agg(to_jsonb(s)) from jsonb_array_elements_text(coalesce(new.profile->'unlockedSkins', '["classic"]'::jsonb)) as s
+        where s not in ('nebula','prism','royalflare','deepsea','rosequartz','cyberpunk','goldrush','ghostwire','starlight','venomwave','frostbite','bloodmoon','neonviper','galaxy','chromatic','sunken','emberstorm','ultraviolet','hologram','singularity','arcticpulse','redshift','circuitgold','deepnova','toxicbyte','starlancer')), '["classic"]'::jsonb), true);
+    new.profile := jsonb_set(new.profile, '{unlockedTrails}',
+      coalesce((select jsonb_agg(to_jsonb(t)) from jsonb_array_elements_text(coalesce(new.profile->'unlockedTrails', '["comet"]'::jsonb)) as t
+        where t not in ('rainbow','pinknova','blueflame','sunflare','pixelstorm','dragon','golden','cyberstream','sakura','blackhole','dreamwave','lavacosmic')), '["comet"]'::jsonb), true);
   else
     new.profile := jsonb_set(
       jsonb_set(new.profile, '{xp}', coalesce(old.profile->'xp', '0'::jsonb), true),
       '{credits}', coalesce(old.profile->'credits', '0'::jsonb), true
     );
+    new.profile := jsonb_set(new.profile, '{unlockedSkins}',
+      coalesce((select jsonb_agg(to_jsonb(s)) from jsonb_array_elements_text(coalesce(new.profile->'unlockedSkins', '[]'::jsonb)) as s
+        where s not in ('nebula','prism','royalflare','deepsea','rosequartz','cyberpunk','goldrush','ghostwire','starlight','venomwave','frostbite','bloodmoon','neonviper','galaxy','chromatic','sunken','emberstorm','ultraviolet','hologram','singularity','arcticpulse','redshift','circuitgold','deepnova','toxicbyte','starlancer')
+           or s in (select jsonb_array_elements_text(coalesce(old.profile->'unlockedSkins', '[]'::jsonb)))), '["classic"]'::jsonb), true);
+    new.profile := jsonb_set(new.profile, '{unlockedTrails}',
+      coalesce((select jsonb_agg(to_jsonb(t)) from jsonb_array_elements_text(coalesce(new.profile->'unlockedTrails', '[]'::jsonb)) as t
+        where t not in ('rainbow','pinknova','blueflame','sunflare','pixelstorm','dragon','golden','cyberstream','sakura','blackhole','dreamwave','lavacosmic')
+           or t in (select jsonb_array_elements_text(coalesce(old.profile->'unlockedTrails', '[]'::jsonb)))), '["comet"]'::jsonb), true);
   end if;
   return new;
 end;
@@ -173,3 +187,70 @@ revoke all on function public.begin_spike_run() from public, anon;
 revoke all on function public.finish_spike_run(uuid, integer, integer, integer) from public, anon;
 grant execute on function public.begin_spike_run() to authenticated;
 grant execute on function public.finish_spike_run(uuid, integer, integer, integer) to authenticated;
+
+
+-- Les achats sont débités et attribués dans une seule transaction côté serveur.
+create or replace function public.purchase_spike_item(p_kind text, p_item_id text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  current_profile jsonb;
+  item_price integer;
+  is_owned boolean;
+begin
+  if auth.uid() is null then raise exception 'Connexion requise pour acheter.'; end if;
+  if p_kind = 'skin' then
+    if p_item_id not in ('nebula','prism','royalflare','deepsea','rosequartz','cyberpunk','goldrush','ghostwire','starlight','venomwave','frostbite','bloodmoon','neonviper','galaxy','chromatic','sunken','emberstorm','ultraviolet','hologram','singularity','arcticpulse','redshift','circuitgold','deepnova','toxicbyte','starlancer') then
+      raise exception 'Skin de boutique inconnu.';
+    end if;
+    item_price := case
+      when p_item_id in ('singularity','hologram','galaxy','chromatic','nebula') then 1000
+      when p_item_id in ('prism','royalflare','cyberpunk','goldrush','starlight','ultraviolet','ghostwire') then 900
+      else 800
+    end;
+  elsif p_kind = 'trail' then
+    if p_item_id not in ('rainbow','pinknova','blueflame','sunflare','pixelstorm','dragon','golden','cyberstream','sakura','blackhole','dreamwave','lavacosmic') then
+      raise exception 'Traînée de boutique inconnue.';
+    end if;
+    item_price := 850;
+  else
+    raise exception 'Type d’achat inconnu.';
+  end if;
+
+  insert into public.player_profiles(user_id, profile)
+  values (auth.uid(), jsonb_build_object('xp', 0, 'credits', 0, 'unlockedSkins', jsonb_build_array('classic'), 'unlockedTrails', jsonb_build_array('comet')))
+  on conflict (user_id) do nothing;
+
+  select profile into current_profile
+  from public.player_profiles where user_id = auth.uid() for update;
+
+  if p_kind = 'skin' then
+    select exists(select 1 from jsonb_array_elements_text(coalesce(current_profile->'unlockedSkins','[]'::jsonb)) as x where x = p_item_id) into is_owned;
+  else
+    select exists(select 1 from jsonb_array_elements_text(coalesce(current_profile->'unlockedTrails','[]'::jsonb)) as x where x = p_item_id) into is_owned;
+  end if;
+  if is_owned then raise exception 'Cet objet est déjà débloqué.'; end if;
+  if coalesce((current_profile->>'credits')::bigint, 0) < item_price then raise exception 'Pas assez de crédits.'; end if;
+
+  perform set_config('spike.allow_economy_write', 'on', true);
+  if p_kind = 'skin' then
+    current_profile := jsonb_set(current_profile, '{unlockedSkins}',
+      coalesce(current_profile->'unlockedSkins','["classic"]'::jsonb) || jsonb_build_array(p_item_id), true);
+  else
+    current_profile := jsonb_set(current_profile, '{unlockedTrails}',
+      coalesce(current_profile->'unlockedTrails','["comet"]'::jsonb) || jsonb_build_array(p_item_id), true);
+  end if;
+  current_profile := jsonb_set(current_profile, '{credits}', to_jsonb((current_profile->>'credits')::bigint - item_price), true);
+
+  update public.player_profiles set profile = current_profile, updated_at = now()
+  where user_id = auth.uid();
+
+  return current_profile;
+end;
+$$;
+
+revoke all on function public.purchase_spike_item(text, text) from public, anon;
+grant execute on function public.purchase_spike_item(text, text) to authenticated;
