@@ -149,13 +149,25 @@ begin
   where user_id = auth.uid()
   returning profile into updated_profile;
 
+  insert into public.leaderboard(player_id, player_name, best_score)
+  select auth.uid(), player_name, p_score
+  from public.spike_player_names
+  where user_id = auth.uid()
+  on conflict (player_id) do update
+    set player_name = excluded.player_name,
+        best_score = greatest(public.leaderboard.best_score, excluded.best_score),
+        updated_at = now();
+
   return query select
     coalesce((updated_profile->>'xp')::bigint, 0),
     coalesce((updated_profile->>'credits')::bigint, 0),
     safe_xp,
     safe_credits;
 end;
-$$;
+$;
+
+-- Le classement n'accepte plus de score librement fourni hors d'une partie validée.
+revoke all on function public.submit_spike_score(uuid, text, integer) from public, anon, authenticated;
 
 revoke all on function public.begin_spike_run() from public, anon;
 revoke all on function public.finish_spike_run(uuid, integer, integer, integer) from public, anon;
