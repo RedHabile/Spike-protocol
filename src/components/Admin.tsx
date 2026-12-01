@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { LockKeyhole, X, ShieldCheck } from "lucide-react";
-import { fetchAdminRecords, runAdminAction, type AdminRecord } from "../game/cloud";
+import { fetchAdminRecords, loadCloudProfile, runAdminAction, type AdminRecord } from "../game/cloud";
+import type { Profile } from "../game/progression";
 
 const ADMIN_EMAIL="ethan.ventre2411@gmail.com";
 
 const skins=["classic","plasma","toxic","sunset","ice","void","cobalt","crimson","sandstorm","digital","carbon","royal","hazard","aurora","obsidian","titan","eclipse","inferno","overdrive","apex","warborn","headhunter","immortal","vanguard","overlord","spectral","nebula","prism","royalflare","deepsea","rosequartz","cyberpunk","goldrush","ghostwire","starlight","venomwave","frostbite","bloodmoon","neonviper","galaxy","chromatic","sunken","emberstorm","ultraviolet","hologram","singularity","streakskin","cybernova","ionstorm","phantomx","radiant","abyssal","matrix","novaedge","paradox","overclock","arcticpulse","redshift","circuitgold","deepnova","toxicbyte","starlancer"];
 const trails=["comet","lightning","embers","prism","glitch","aurora","void","stardust","rainbow","toxicmist","pinknova","blueflame","sunflare","pixelstorm","moonlight","dragon","sakura","electric","arctic","golden","cyberstream","blackhole","dreamwave","lavacosmic"];
 
-export function AdminPanel({user}:{user:{id:string;email?:string}|null}) {
+export function AdminPanel({user,onProfileUpdated}:{user:{id:string;email?:string}|null;onProfileUpdated?:(profile:Profile)=>void}) {
  if (user?.email?.trim().toLowerCase() !== ADMIN_EMAIL) return null;
  const [open,setOpen]=useState(false),[code,setCode]=useState(""),[email,setEmail]=useState(""),[kind,setKind]=useState<"credits"|"xp"|"xp_reset"|"skin_add"|"skin_remove"|"skin_all"|"trail_add"|"trail_remove"|"trail_all"|"trail_remove_all"|"skin_remove_all"|"credits_reset"|"reset_inventory"|"warning_create"|"update_publish">("credits"),[amount,setAmount]=useState("100"),[reason,setReason]=useState("Pseudonyme non approprié."),[updateTitle,setUpdateTitle]=useState(""),[updateContent,setUpdateContent]=useState(""),[previewing,setPreviewing]=useState(false),[approved,setApproved]=useState(false),[direction,setDirection]=useState<"add"|"remove">("add"),[skin,setSkin]=useState("plasma"),[trail,setTrail]=useState("lightning"),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState(""),[records,setRecords]=useState<AdminRecord[]>([]),[recordsBusy,setRecordsBusy]=useState(false),[recordsError,setRecordsError]=useState("");
  const submit=async()=>{
@@ -27,7 +28,7 @@ export function AdminPanel({user}:{user:{id:string;email?:string}|null}) {
   try {
    let result: Awaited<ReturnType<typeof runAdminAction>> | null = null;
    result=await runAdminAction({code,email:kind==="update_publish"?"":email,operation:kind,title:kind==="update_publish"?updateTitle.trim():undefined,content:kind==="update_publish"?updateContent.trim():undefined,reason:kind==="warning_create"?reason.trim():undefined,amount:kind==="credits"||kind==="xp"?(Number(amount)*(direction==="add"?1:-1)):undefined,skin:kind==="skin_add"||kind==="skin_remove"?skin:undefined,trail:kind==="trail_add"||kind==="trail_remove"?trail:undefined});
-   setMessage(kind==="warning_create"?`Avertissement envoyé à ${result.player}. L’avertissement apparaîtra dès sa prochaine vérification du compte, à la connexion ou dans le menu.`:kind==="update_publish"?"Mise à jour publiée. Elle est maintenant visible dans le menu du jeu.":`Modification enregistrée pour ${result.player}. XP : ${result.profile?.xp??"?"} · Crédits : ${result.profile?.credits??"?"}.`);if(kind==="update_publish"){setUpdateTitle("");setUpdateContent("");setPreviewing(false);setApproved(false);}
+   setMessage(kind==="warning_create"?"Avertissement envoyé. Il apparaîtra à la prochaine connexion ou au retour au menu.":kind==="update_publish"?"Mise à jour publiée. Elle est maintenant visible dans le menu du jeu.":kind==="skin_all"?`Tous les ${result.profile?.unlockedSkins?.length??skins.length} skins disponibles ont été attribués.`:`Modification enregistrée. XP : ${result.profile?.xp??"?"} · Crédits : ${result.profile?.credits??"?"}.`);if(result.player?.trim().toLowerCase()===user?.email?.trim().toLowerCase()){const refreshed=await loadCloudProfile(user.id);if(refreshed)onProfileUpdated?.(refreshed);}if(kind==="update_publish"){setUpdateTitle("");setUpdateContent("");setPreviewing(false);setApproved(false);}
   } catch(e) { setError(e instanceof Error?e.message:"Action impossible."); }
   finally { setBusy(false); }
  };
