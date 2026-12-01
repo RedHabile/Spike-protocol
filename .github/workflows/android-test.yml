@@ -1,4 +1,5 @@
 name: Android test build
+# Trigger a fresh APK build after fixing optional signing configuration
 
 on:
   push:
