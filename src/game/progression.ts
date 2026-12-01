@@ -53,7 +53,7 @@ const empty=():Record<QuestId,number>=>({runs:0,shards:0,score:0,survive:0,recor
 function fresh(now=Date.now()){const pool=[...DAILY_QUESTS];for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}return{resetAt:now,active:pool.slice(0,5).map(q=>q.id),progress:empty(),claimed:[] as QuestId[]};}
 // Courbe d'XP équilibrée : accessible au début, puis progressivement plus exigeante.
 // Les paliers sont des points d'ancrage et l'interpolation évite les sauts brutaux.
-const XP_CURVE: readonly [level:number, cost:number][] = [
+const XP_CURVE: Array<readonly [level:number, cost:number]> = [
   [1, 100],
   [10, 180],
   [11, 200],
