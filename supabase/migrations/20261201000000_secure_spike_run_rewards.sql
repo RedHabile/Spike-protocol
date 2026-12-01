@@ -53,9 +53,24 @@ begin
         where t not in ('rainbow','pinknova','blueflame','sunflare','pixelstorm','dragon','golden','cyberstream','sakura','blackhole','dreamwave','lavacosmic')
            or t in (select jsonb_array_elements_text(coalesce(old.profile->'unlockedTrails', '[]'::jsonb)))), '["comet"]'::jsonb), true);
   end if;
+
+  if not exists (
+    select 1 from jsonb_array_elements_text(coalesce(new.profile->'unlockedSkins', '["classic"]'::jsonb)) as owned(item_id)
+    where owned.item_id = coalesce(new.profile->>'equippedSkin', 'classic')
+  ) then
+    new.profile := jsonb_set(new.profile, '{equippedSkin}',
+      case when tg_op = 'UPDATE' then coalesce(old.profile->'equippedSkin', '"classic"'::jsonb) else '"classic"'::jsonb end, true);
+  end if;
+  if not exists (
+    select 1 from jsonb_array_elements_text(coalesce(new.profile->'unlockedTrails', '["comet"]'::jsonb)) as owned(item_id)
+    where owned.item_id = coalesce(new.profile->>'equippedTrail', 'comet')
+  ) then
+    new.profile := jsonb_set(new.profile, '{equippedTrail}',
+      case when tg_op = 'UPDATE' then coalesce(old.profile->'equippedTrail', '"comet"'::jsonb) else '"comet"'::jsonb end, true);
+  end if;
   return new;
 end;
-$$;
+$;
 
 drop trigger if exists protect_player_profile_economy on public.player_profiles;
 create trigger protect_player_profile_economy
@@ -74,6 +89,9 @@ begin
   if auth.uid() is null then
     raise exception 'Connexion requise pour démarrer une partie.';
   end if;
+
+  delete from public.spike_run_sessions
+  where started_at < now() - interval '1 day';
 
   insert into public.spike_run_sessions(user_id)
   values (auth.uid())
