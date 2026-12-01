@@ -69,17 +69,21 @@ jobs:
       - name: Build signed Play Store AAB when upload key is configured
         id: signed_release
         env:
-          KEYSTORE_BASE64: \${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: \${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: \${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
-          KEY_PASSWORD: \${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
             echo "signed=false" >> "$GITHUB_OUTPUT"
             echo "AAB non généré : la clé de signature de publication n'est pas encore configurée." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/spike-upload.jks"
+          if ! printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/spike-upload.jks"; then
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "Clé de signature invalide : AAB ignoré, APK de test conservé." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           cd android
           ./gradlew bundleRelease \
             -Pandroid.injected.signing.store.file="$RUNNER_TEMP/spike-upload.jks" \
@@ -111,7 +115,7 @@ jobs:
             echo "- Android minimum : API 24"
             echo "- Android cible : API 36"
             echo "- APK de test : généré"
-            if [ "\${{ steps.signed_release.outputs.signed }}" = "true" ]; then
+            if [ "${{ steps.signed_release.outputs.signed }}" = "true" ]; then
               echo "- AAB Play Store : signé et généré"
             else
               echo "- AAB Play Store : en attente de la clé de signature"
