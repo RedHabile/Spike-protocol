@@ -114,6 +114,48 @@ export async function loadCloudProfile(userId: string): Promise<Profile | null> 
   return rows[0]?.profile || null;
 }
 
+export interface SpikeRunReward {
+  xp_total: number;
+  credits_total: number;
+  xp_earned: number;
+  credits_earned: number;
+}
+
+export async function beginSpikeRun(): Promise<string> {
+  const session = await validSession();
+  const response = await fetch(`${PROJECT_URL}/rest/v1/rpc/begin_spike_run`, {
+    method: "POST",
+    headers: headers(session.access_token),
+    body: JSON.stringify({}),
+  });
+  if (!response.ok) throw await responseError(response);
+  const runId = await response.json() as string;
+  if (typeof runId !== "string" || !runId) throw new Error("La session de partie renvoyée par le serveur est invalide.");
+  return runId;
+}
+
+export async function finishSpikeRun(runId: string, score: number, shards: number, seconds: number): Promise<SpikeRunReward> {
+  if (!runId) throw new Error("Session de partie manquante.");
+  const session = await validSession();
+  const response = await fetch(`${PROJECT_URL}/rest/v1/rpc/finish_spike_run`, {
+    method: "POST",
+    headers: headers(session.access_token),
+    body: JSON.stringify({
+      p_run_id: runId,
+      p_score: Math.max(0, Math.floor(score)),
+      p_shards: Math.max(0, Math.floor(shards)),
+      p_seconds: Math.max(0, Math.floor(seconds)),
+    }),
+  });
+  if (!response.ok) throw await responseError(response);
+  const rows = await response.json() as SpikeRunReward[];
+  const reward = Array.isArray(rows) ? rows[0] : undefined;
+  if (!reward || !Number.isFinite(reward.xp_total) || !Number.isFinite(reward.credits_total)) {
+    throw new Error("Récompense serveur invalide.");
+  }
+  return reward;
+}
+
 export async function saveCloudProfile(userId: string, profile: Profile): Promise<void> {
   const session = await validSession();
   const response = await fetch(`${PROJECT_URL}/rest/v1/player_profiles?on_conflict=user_id`, {
