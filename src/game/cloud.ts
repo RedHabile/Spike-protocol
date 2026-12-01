@@ -114,6 +114,17 @@ export async function loadCloudProfile(userId: string): Promise<Profile | null> 
   return rows[0]?.profile || null;
 }
 
+export async function purchaseSpikeItem(kind: "skin" | "trail", itemId: string): Promise<Profile> {
+  const session = await validSession();
+  const response = await fetch(`${PROJECT_URL}/rest/v1/rpc/purchase_spike_item`, {
+    method: "POST",
+    headers: headers(session.access_token),
+    body: JSON.stringify({ p_kind: kind, p_item_id: itemId }),
+  });
+  if (!response.ok) throw await responseError(response);
+  return await response.json() as Profile;
+}
+
 export interface SpikeRunReward {
   xp_total: number;
   credits_total: number;
