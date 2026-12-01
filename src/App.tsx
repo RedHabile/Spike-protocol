@@ -4,7 +4,7 @@ import { GameEngine, type GameState, type GameStats, type SkinId, type TrailId }
 import { GameOverScreen, PauseScreen, StartScreen } from "./components/Screens";
 import { buyShopSkin, buyShopTrail, claimQuest, createProfile, ensureDaily, loadProfile, recordRun, remaining, saveProfile, type Profile, type QuestId } from "./game/progression";
 import { savePlayerName } from "./game/leaderboard";
-import { restoreAccount, loadCloudProfile, saveCloudProfile, getMySpikeName, getMySpikeWarning, claimSpikeName, beginSpikeRun, finishSpikeRun, submitSpikePlaytime, type AuthUser, type SpikeUsernameWarning } from "./game/cloud";
+import { restoreAccount, loadCloudProfile, saveCloudProfile, getMySpikeName, getMySpikeWarning, claimSpikeName, beginSpikeRun, finishSpikeRun, purchaseSpikeItem, submitSpikePlaytime, type AuthUser, type SpikeUsernameWarning } from "./game/cloud";
 import { AccountWidget } from "./components/Account";
 import { AdminPanel } from "./components/Admin";
 import { UsernameWarningGate } from "./components/UsernameWarningGate";
@@ -37,10 +37,10 @@ export default function App(){
  useEffect(()=>{playtimeStartedAt.current=document.visibilityState==="visible"?Date.now():null;const interval=window.setInterval(()=>{if(document.visibilityState==="visible")flushPlaytime();},30000);const onVisibilityChange=()=>{if(document.visibilityState==="hidden"){flushPlaytime();playtimeStartedAt.current=null;}else if(playtimeStartedAt.current===null){playtimeStartedAt.current=Date.now();}};const onPageHide=()=>{flushPlaytime();playtimeStartedAt.current=null;};window.addEventListener("visibilitychange",onVisibilityChange);window.addEventListener("pagehide",onPageHide);return()=>{window.clearInterval(interval);window.removeEventListener("visibilitychange",onVisibilityChange);window.removeEventListener("pagehide",onPageHide);flushPlaytime();playtimeStartedAt.current=null;};},[flushPlaytime]);
  const handleStart=useCallback(async()=>{if(moderationRef.current)return;const userId=accountRef.current?.id;if(userId){try{activeRunId.current=await beginSpikeRun();}catch(error){console.warn("Démarrage sécurisé de partie :",error);window.alert("Impossible de démarrer une partie connectée pour le moment. Vérifie ta connexion puis réessaie.");return;}}engineRef.current?.start();},[]);
  const handleSelectSkin=useCallback((id:SkinId)=>{if(!profileRef.current.unlockedSkins.includes(id))return;const next={...profileRef.current,equippedSkin:id};updateProfile(next);engineRef.current?.setSkin(id);},[]);
- const handleBuySkin=useCallback((id:SkinId)=>{const next=buyShopSkin(profileRef.current,id);if(next!==profileRef.current)updateProfile(next);},[]);
+ const handleBuySkin=useCallback((id:SkinId)=>{if(accountRef.current?.id){void purchaseSpikeItem("skin",id).then(updateProfile).catch(error=>window.alert(error instanceof Error?error.message:"Achat impossible."));return;}const next=buyShopSkin(profileRef.current,id);if(next!==profileRef.current)updateProfile(next);},[]);
  const handleSelectTrail=useCallback((id:TrailId)=>{if(!profileRef.current.unlockedTrails.includes(id))return;const next={...profileRef.current,equippedTrail:id};updateProfile(next);engineRef.current?.setTrail(id);},[]);
- const handleBuyTrail=useCallback((id:TrailId)=>{const next=buyShopTrail(profileRef.current,id);if(next!==profileRef.current)updateProfile(next);},[]);
- const handleClaim=useCallback((id:QuestId)=>{const next=claimQuest(profileRef.current,id);updateProfile(next);},[]);
+ const handleBuyTrail=useCallback((id:TrailId)=>{if(accountRef.current?.id){void purchaseSpikeItem("trail",id).then(updateProfile).catch(error=>window.alert(error instanceof Error?error.message:"Achat impossible."));return;}const next=buyShopTrail(profileRef.current,id);if(next!==profileRef.current)updateProfile(next);},[]);
+ const handleClaim=useCallback((id:QuestId)=>{if(accountRef.current?.id){window.alert("Les récompenses des missions connectées sont temporairement suspendues pendant leur sécurisation côté serveur. Tes crédits sont protégés.");return;}const next=claimQuest(profileRef.current,id);updateProfile(next);},[]);
  const handleResume=useCallback(()=>engineRef.current?.togglePause(),[]);
  const handleQuit=useCallback(()=>engineRef.current?.toMenu(),[]);
  const handleMute=useCallback(()=>{const m=engineRef.current?.toggleMute();if(m!==undefined)setMuted(m);},[]);
