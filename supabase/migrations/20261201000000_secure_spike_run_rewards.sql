@@ -34,10 +34,10 @@ begin
       '{credits}', '0'::jsonb, true
     );
     new.profile := jsonb_set(new.profile, '{unlockedSkins}',
-      coalesce((select jsonb_agg(to_jsonb(s)) from jsonb_array_elements_text(coalesce(new.profile->'unlockedSkins', '["classic"]'::jsonb)) as s
+      coalesce((select jsonb_agg(to_jsonb(s)) from jsonb_array_elements_text(coalesce(new.profile->'unlockedSkins', '["classic"]'::jsonb)) as items(s)
         where s not in ('nebula','prism','royalflare','deepsea','rosequartz','cyberpunk','goldrush','ghostwire','starlight','venomwave','frostbite','bloodmoon','neonviper','galaxy','chromatic','sunken','emberstorm','ultraviolet','hologram','singularity','arcticpulse','redshift','circuitgold','deepnova','toxicbyte','starlancer')), '["classic"]'::jsonb), true);
     new.profile := jsonb_set(new.profile, '{unlockedTrails}',
-      coalesce((select jsonb_agg(to_jsonb(t)) from jsonb_array_elements_text(coalesce(new.profile->'unlockedTrails', '["comet"]'::jsonb)) as t
+      coalesce((select jsonb_agg(to_jsonb(t)) from jsonb_array_elements_text(coalesce(new.profile->'unlockedTrails', '["comet"]'::jsonb)) as items(t)
         where t not in ('rainbow','pinknova','blueflame','sunflare','pixelstorm','dragon','golden','cyberstream','sakura','blackhole','dreamwave','lavacosmic')), '["comet"]'::jsonb), true);
   else
     new.profile := jsonb_set(
@@ -45,11 +45,11 @@ begin
       '{credits}', coalesce(old.profile->'credits', '0'::jsonb), true
     );
     new.profile := jsonb_set(new.profile, '{unlockedSkins}',
-      coalesce((select jsonb_agg(to_jsonb(s)) from jsonb_array_elements_text(coalesce(new.profile->'unlockedSkins', '[]'::jsonb)) as s
+      coalesce((select jsonb_agg(to_jsonb(s)) from jsonb_array_elements_text(coalesce(new.profile->'unlockedSkins', '[]'::jsonb)) as items(s)
         where s not in ('nebula','prism','royalflare','deepsea','rosequartz','cyberpunk','goldrush','ghostwire','starlight','venomwave','frostbite','bloodmoon','neonviper','galaxy','chromatic','sunken','emberstorm','ultraviolet','hologram','singularity','arcticpulse','redshift','circuitgold','deepnova','toxicbyte','starlancer')
            or s in (select jsonb_array_elements_text(coalesce(old.profile->'unlockedSkins', '[]'::jsonb)))), '["classic"]'::jsonb), true);
     new.profile := jsonb_set(new.profile, '{unlockedTrails}',
-      coalesce((select jsonb_agg(to_jsonb(t)) from jsonb_array_elements_text(coalesce(new.profile->'unlockedTrails', '[]'::jsonb)) as t
+      coalesce((select jsonb_agg(to_jsonb(t)) from jsonb_array_elements_text(coalesce(new.profile->'unlockedTrails', '[]'::jsonb)) as items(t)
         where t not in ('rainbow','pinknova','blueflame','sunflare','pixelstorm','dragon','golden','cyberstream','sakura','blackhole','dreamwave','lavacosmic')
            or t in (select jsonb_array_elements_text(coalesce(old.profile->'unlockedTrails', '[]'::jsonb)))), '["comet"]'::jsonb), true);
   end if;
@@ -228,9 +228,9 @@ begin
   from public.player_profiles where user_id = auth.uid() for update;
 
   if p_kind = 'skin' then
-    select exists(select 1 from jsonb_array_elements_text(coalesce(current_profile->'unlockedSkins','[]'::jsonb)) as x where x = p_item_id) into is_owned;
+    select exists(select 1 from jsonb_array_elements_text(coalesce(current_profile->'unlockedSkins','[]'::jsonb)) as items(item_id) where items.item_id = p_item_id) into is_owned;
   else
-    select exists(select 1 from jsonb_array_elements_text(coalesce(current_profile->'unlockedTrails','[]'::jsonb)) as x where x = p_item_id) into is_owned;
+    select exists(select 1 from jsonb_array_elements_text(coalesce(current_profile->'unlockedTrails','[]'::jsonb)) as items(item_id) where items.item_id = p_item_id) into is_owned;
   end if;
   if is_owned then raise exception 'Cet objet est déjà débloqué.'; end if;
   if coalesce((current_profile->>'credits')::bigint, 0) < item_price then raise exception 'Pas assez de crédits.'; end if;
