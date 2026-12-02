@@ -1,0 +1,123 @@
+name: Android test build
+# Trigger a fresh APK build after fixing optional signing configuration
+
+on:
+  push:
+    branches:
+      - android/google-play-test-clean
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-test:
+    name: Build Android test package
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install web dependencies
+        run: npm ci
+      - name: Install Android bridge
+        run: npm install --no-save --package-lock=false @capacitor/core@8.6.0 @capacitor/cli@8.6.0 @capacitor/android@8.6.0
+      - name: Build web game
+        run: npm run build
+      - name: Generate Android project
+        run: |
+          npx cap add android
+          npx cap sync android
+      - name: Apply Google Play Android settings
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          variables = Path("android/variables.gradle")
+          source = variables.read_text()
+          for key, value in {
+              "minSdkVersion": 24,
+              "compileSdkVersion": 36,
+              "targetSdkVersion": 36,
+          }.items():
+              source, count = re.subn(rf"({key}\s*=\s*)\d+", rf"\g<1>{value}", source, count=1)
+              if count != 1:
+                  raise SystemExit(f"Impossible de configurer {key} dans variables.gradle")
+          variables.write_text(source)
+          gradle = Path("android/app/build.gradle")
+          source = gradle.read_text()
+          source, count = re.subn(r'versionName\s+"[^"]+"', 'versionName "0.1.0"', source, count=1)
+          if count != 1:
+              raise SystemExit("Impossible de définir versionName dans app/build.gradle")
+          gradle.write_text(source)
+          PY
+          grep -E 'minSdkVersion|compileSdkVersion|targetSdkVersion' android/variables.gradle
+          grep -E 'applicationId|versionCode|versionName' android/app/build.gradle
+          grep -q 'android.permission.INTERNET' android/app/src/main/AndroidManifest.xml
+      - name: Build installable debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug
+      - name: Build signed Play Store AAB when upload key is configured
+        id: signed_release
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "AAB non généré : la clé de signature de publication n'est pas encore configurée." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if ! printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/spike-upload.jks"; then
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "Clé de signature invalide : AAB ignoré, APK de test conservé." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          cd android
+          ./gradlew bundleRelease \
+            -Pandroid.injected.signing.store.file="$RUNNER_TEMP/spike-upload.jks" \
+            -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+      - name: Upload installable APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: spike-protocol-android-test-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload signed Google Play bundle
+        if: steps.signed_release.outputs.signed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: spike-protocol-google-play-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 14
+      - name: Build summary
+        run: |
+          {
+            echo "## Spike Protocol Android"
+            echo "- Identifiant : com.redhabile.spikeprotocol"
+            echo "- Version de test : 0.1.0 (versionCode 1)"
+            echo "- Android minimum : API 24"
+            echo "- Android cible : API 36"
+            echo "- APK de test : généré"
+            if [ "${{ steps.signed_release.outputs.signed }}" = "true" ]; then
+              echo "- AAB Play Store : signé et généré"
+            else
+              echo "- AAB Play Store : en attente de la clé de signature"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
