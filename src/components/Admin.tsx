@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { LockKeyhole, X, ShieldCheck } from "lucide-react";
+import { X, ShieldCheck } from "lucide-react";
 import { fetchAdminRecords, loadCloudProfile, runAdminAction, type AdminRecord } from "../game/cloud";
 import type { Profile } from "../game/progression";
 
@@ -10,9 +10,8 @@ const trails=["comet","lightning","embers","prism","glitch","aurora","void","sta
 
 export function AdminPanel({user,onProfileUpdated,open,onOpenChange}:{user:{id:string;email?:string}|null;onProfileUpdated?:(profile:Profile)=>void;open:boolean;onOpenChange:(open:boolean)=>void}) {
  if (user?.email?.trim().toLowerCase() !== ADMIN_EMAIL) return null;
- const [internalOpen,setInternalOpen]=useState(false);
  const isOpen=open;
- const setOpen=(value:boolean)=>{setInternalOpen(value);onOpenChange(value);};
+ const setOpen=onOpenChange;
 [code,setCode]=useState(""),[email,setEmail]=useState(""),[kind,setKind]=useState<"credits"|"xp"|"xp_reset"|"skin_add"|"skin_remove"|"skin_all"|"trail_add"|"trail_remove"|"trail_all"|"trail_remove_all"|"skin_remove_all"|"credits_reset"|"reset_inventory"|"warning_create"|"update_publish">("credits"),[amount,setAmount]=useState("100"),[reason,setReason]=useState("Pseudonyme non approprié."),[updateTitle,setUpdateTitle]=useState(""),[updateContent,setUpdateContent]=useState(""),[previewing,setPreviewing]=useState(false),[approved,setApproved]=useState(false),[direction,setDirection]=useState<"add"|"remove">("add"),[skin,setSkin]=useState("plasma"),[trail,setTrail]=useState("lightning"),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState(""),[records,setRecords]=useState<AdminRecord[]>([]),[recordsBusy,setRecordsBusy]=useState(false),[recordsError,setRecordsError]=useState("");
  const submit=async()=>{
   if(kind==="update_publish"&&!previewing){
