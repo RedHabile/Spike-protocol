@@ -128,50 +128,65 @@ export function StartScreen({ best, selectedSkin, profile, countdown, accountCon
         <p className="mt-3 font-mono text-[8px] leading-relaxed text-slate-600">Si ce pseudo est déjà pris, un message te demandera d'en choisir un autre.</p>
       </div>
     </div>}
-    <div className="command-content relative mx-auto flex w-full max-w-5xl flex-col items-center text-center">
+    <div className="sp-game-shell relative mx-auto w-full max-w-[1440px]">
+      <header className="sp-topbar">
+        <button className="sp-brand" onClick={()=>setActiveTab("home")} aria-label="Retour à l'accueil">
+          <span className="sp-brand-mark"><span/></span>
+          <span><strong>SPIKE<span>PROTOCOL</span></strong><small>ARCADE SURVIVAL // ONLINE</small></span>
+        </button>
+        <nav className="sp-main-nav" aria-label="Navigation principale">
+          {([{id:"home",label:"JOUER"},{id:"skins",label:"AGENT"},{id:"shop",label:"BOUTIQUE"},{id:"missions",label:"MISSIONS"},{id:"achievements",label:"TROPHÉES"}] as const).map((tab,index)=><button key={tab.id} onClick={()=>setActiveTab(tab.id)} aria-current={activeTab===tab.id?"page":undefined} className={activeTab===tab.id?"is-active":""}><span className="sp-nav-index">0{index+1}</span>{tab.label}</button>)}
+        </nav>
+        <div className="sp-top-profile">
+          <span className={accountConnected?"sp-account-light is-online":"sp-account-light"}/>
+          <span className="sp-top-player"><strong>{accountName||"JOUEUR INVITÉ"}</strong><small>{accountConnected?"COMPTE CONNECTÉ":"SESSION LOCALE"}</small></span>
+          <span className="sp-top-avatar">{(accountName||"G").slice(0,1).toUpperCase()}</span>
+        </div>
+      </header>
+
       {activeTab==="home"&&<>
-        <section className="sp-home-hero w-full">
-          <div className="sp-home-copy">
-            <div className="sp-home-kicker"><span className="sp-live-dot"/> SPIKE NETWORK <span className="sp-kicker-divider">/</span> NODE-77 ONLINE</div>
-            <p className="sp-home-overline">ARCADE SURVIVAL EXPERIENCE</p>
-            <h1 className="sp-home-title">SPIKE<span>PROTOCOL</span></h1>
-            <p className="sp-home-description">Entre dans l'arène. Esquive les obstacles, collecte les éclats et construis ta légende.</p>
-            <div className="sp-home-actions">
-              <button onClick={startGame} className="sp-launch-button"><span><Play className="h-5 w-5 fill-current"/></span><span><strong>LANCER UNE PARTIE</strong><small>PRÊT À ENTRER DANS L'ARÈNE ?</small></span><b>↗</b></button>
-              <button onClick={()=>setShowLeaderboard(true)} className="sp-ranking-button"><Trophy className="h-4 w-4"/> CLASSEMENT MONDIAL</button>
+        <main className="sp-lobby">
+          <aside className="sp-lobby-menu">
+            <div className="sp-season-tag"><span/> SAISON 01 <i>//</i> PROTOCOLE INITIAL</div>
+            <p className="sp-lobby-eyebrow">BIENVENUE DANS L'ARÈNE</p>
+            <h1 className="sp-lobby-title">SURVIS.<br/><em>ÉVOLUE.</em></h1>
+            <p className="sp-lobby-description">Chaque seconde compte. Entre dans l'arène, évite les obstacles et bats ton meilleur score.</p>
+            <button onClick={startGame} className="sp-play-cta"><span className="sp-play-icon"><Play className="h-5 w-5 fill-current"/></span><span><strong>JOUER</strong><small>LANCER UNE PARTIE</small></span><b>→</b></button>
+            <button onClick={()=>setShowLeaderboard(true)} className="sp-lobby-ranking"><Trophy className="h-4 w-4"/> CLASSEMENT MONDIAL <span>↗</span></button>
+            <div className="sp-lobby-footnote"><span className="sp-live-dot"/> SERVEURS OPÉRATIONNELS <i/> NODE-077</div>
+          </aside>
+
+          <section className="sp-arena-stage" aria-label="Aperçu de l'agent équipé">
+            <div className="sp-stage-top"><span>ZONE DE COMBAT <b>/ 01</b></span><span className="sp-stage-live"><i/> LIVE</span></div>
+            <div className="sp-stage-grid"/>
+            <div className="sp-stage-scan"/>
+            <div className="sp-stage-orbit sp-stage-orbit-a"/><div className="sp-stage-orbit sp-stage-orbit-b"/>
+            <div className="sp-stage-crosshair sp-crosshair-a"/><div className="sp-stage-crosshair sp-crosshair-b"/>
+            <div className="sp-stage-glow"/>
+            <div className="home-skin-orb sp-stage-skin" style={{"--skin-bright":SKINS.find(s=>s.id===selectedSkin)?.bright??"#fff","--skin-mid":SKINS.find(s=>s.id===selectedSkin)?.mid??"#a5f3fc","--skin-dark":SKINS.find(s=>s.id===selectedSkin)?.dark??"#0891b2","--skin-glow":SKINS.find(s=>s.id===selectedSkin)?.glow??"#22d3ee"} as CSSProperties}/>
+            <div className="sp-stage-watermark">SP</div>
+            <div className="sp-stage-caption"><span>AGENT SÉLECTIONNÉ</span><strong>{SKINS.find(s=>s.id===selectedSkin)?.name??"CYAN CORE"}</strong><button onClick={()=>setActiveTab("skins")}>PERSONNALISER <b>↗</b></button></div>
+            <div className="sp-stage-coordinates">SECTEUR 07 <i/> 37° 14' N / 09° 77' E</div>
+          </section>
+
+          <aside className="sp-lobby-side">
+            <div className="sp-player-card">
+              <div className="sp-side-heading"><span>PROFIL DU JOUEUR</span><b>01</b></div>
+              <div className="sp-rank-line"><span className="sp-rank-emblem"><Trophy className="h-5 w-5"/></span><span><small>NIVEAU ACTUEL</small><strong>{level}</strong></span><span className="sp-rank-xp">{profile.xp.toLocaleString("fr-FR")} XP</span></div>
+              <div className="sp-side-xp"><span style={{width:`${Math.min(100,xp/needed*100)}%`}}/></div>
+              <div className="sp-side-xp-label"><span>{xp} / {needed} XP</span><span>NIV. {level+1}</span></div>
             </div>
-            <div className="sp-home-status"><span className={accountConnected?"is-online":""}/><span>{accountConnected?"PROFIL SYNCHRONISÉ":"MODE INVITÉ"}</span><i/> <span>{accountConnected?"PROGRESSION SAUVEGARDÉE EN LIGNE":"CONNECTE-TOI POUR SAUVEGARDER TES SCORES"}</span></div>
-          </div>
-          <div className="sp-home-showcase">
-            <div className="sp-showcase-top"><span>OPÉRATEUR ACTIF</span><span className="sp-showcase-id">SP / 077</span></div>
-            <div className="sp-showcase-art">
-              <div className="sp-showcase-ring sp-ring-one"/><div className="sp-showcase-ring sp-ring-two"/>
-              <div className="home-skin-orb sp-showcase-orb" style={{"--skin-bright":SKINS.find(s=>s.id===selectedSkin)?.bright??"#fff","--skin-mid":SKINS.find(s=>s.id===selectedSkin)?.mid??"#a5f3fc","--skin-dark":SKINS.find(s=>s.id===selectedSkin)?.dark??"#0891b2","--skin-glow":SKINS.find(s=>s.id===selectedSkin)?.glow??"#22d3ee"} as CSSProperties}/>
-              <span className="sp-art-corner sp-corner-a"/><span className="sp-art-corner sp-corner-b"/>
-              <span className="sp-art-coordinate">37° 14' / 09° 77'</span>
-            </div>
-            <div className="sp-showcase-bottom"><div><small>SKIN ÉQUIPÉ</small><strong>{SKINS.find(s=>s.id===selectedSkin)?.name??"CYAN CORE"}</strong></div><button onClick={()=>setActiveTab("skins")}>MODIFIER <span>↗</span></button></div>
-            <div className="sp-showcase-counts"><span>{profile.unlockedSkins.length} <small>SKINS</small></span><i/><span>{profile.unlockedTrails.length} <small>TRAILS</small></span><i/><span>{profile.unlockedAchievements.length} <small>SUCCÈS</small></span></div>
-          </div>
-        </section>
-        <section className="sp-player-overview">
-          <div className="sp-level-panel">
-            <div className="sp-level-heading"><div><span className="sp-section-label">PROGRESSION DU JOUEUR</span><strong>NIVEAU <b>{level}</b></strong></div><span className="sp-xp-total">{profile.xp.toLocaleString("fr-FR")} XP TOTAL</span></div>
-            <div className="sp-xp-track"><span style={{width:`${Math.min(100,xp/needed*100)}%`}}/></div>
-            <div className="sp-xp-foot"><span>{xp} / {needed} XP</span><span>PROCHAIN NIVEAU {level+1}</span></div>
-          </div>
-          <div className="sp-stat-strip">
-            <div><span>CRÉDITS</span><strong className="sp-credit-value">{profile.credits.toLocaleString("fr-FR")} <i>◆</i></strong><small>PORTE-MONNAIE</small></div>
-            <div><span>RECORD</span><strong>{best.toLocaleString("fr-FR")}</strong><small>MEILLEUR SCORE</small></div>
-            <div><span>PARTIES</span><strong>{profile.runs.toLocaleString("fr-FR")}</strong><small>SESSIONS JOUÉES</small></div>
-          </div>
-        </section>
+            <div className="sp-wallet-card"><span>CRÉDITS DISPONIBLES</span><strong>{profile.credits.toLocaleString("fr-FR")} <i>◆</i></strong><button onClick={()=>setActiveTab("shop")}>OUVRIR LA BOUTIQUE <b>↗</b></button></div>
+            <div className="sp-record-card"><div className="sp-side-heading"><span>MEILLEUR RECORD</span><b>02</b></div><strong>{best.toLocaleString("fr-FR")}</strong><small>POINTS PERSONNELS</small><div className="sp-record-bottom"><span>{profile.runs.toLocaleString("fr-FR")} PARTIES JOUÉES</span><span>{activeQuests.length} MISSIONS ACTIVES</span></div></div>
+          </aside>
+        </main>
+        <footer className="sp-lobby-footer">
+          <div className="sp-footer-message"><span className="sp-footer-mark">!</span><span><strong>CONSEIL DE L'ARÈNE</strong><small>Reste mobile et anticipe les trajectoires pour prolonger ta partie.</small></span></div>
+          <div className="sp-footer-collection"><span>{profile.unlockedSkins.length}<small>SKINS</small></span><i/><span>{profile.unlockedTrails.length}<small>TRAILS</small></span><i/><span>{profile.unlockedAchievements.length}<small>SUCCÈS</small></span></div>
+          <span className="sp-footer-version">SPIKE PROTOCOL <i/> BUILD 01.07</span>
+        </footer>
         {showLeaderboard&&<LeaderboardPanel onClose={()=>setShowLeaderboard(false)}/>}
       </>}
-
-      <nav className="menu-navigation mt-7 grid w-full grid-cols-2 gap-2 sm:grid-cols-5" aria-label="Navigation principale">
-        {([{id:"home",label:"ACCUEIL"},{id:"skins",label:"COLLECTION"},{id:"shop",label:"BOUTIQUE"},{id:"missions",label:"MISSIONS"},{id:"achievements",label:"SUCCÈS"}] as const).map(tab=><button key={tab.id} onClick={()=>setActiveTab(tab.id)} aria-current={activeTab===tab.id?"page":undefined} className={`menu-nav-item border px-3 py-3 font-mono text-[9px] font-bold tracking-[0.16em] transition-all ${activeTab===tab.id?"border-cyan-300 bg-cyan-300/10 text-cyan-100":"border-slate-700 bg-slate-950/70 text-slate-500 hover:border-cyan-400/50"}`}>{tab.label}</button>)}
-      </nav>
                         {activeTab==="skins"&&<section className="menu-section mt-8 w-full text-left">
         <div className="mb-3 flex items-end justify-between"><div><h3 className="font-display text-xl font-bold tracking-[0.15em] text-slate-100">IDENTITÉS <span className="text-cyan-300">//</span> SKINS</h3><p className="font-mono text-[9px] text-slate-500">Débloquez des skins et des traînées en progressant.</p></div><span className="font-mono text-[10px] text-cyan-300">{profile.unlockedSkins.length}/{SKINS.length}</span></div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-5">
