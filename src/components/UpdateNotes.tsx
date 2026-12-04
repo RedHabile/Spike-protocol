@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Newspaper, X, RefreshCw, CalendarDays } from "lucide-react";
 import { loadLatestSpikeUpdate, type SpikeUpdateNote } from "../game/cloud";
 
@@ -6,22 +6,16 @@ function formatDate(value:string) {
   return new Intl.DateTimeFormat("fr-FR",{dateStyle:"long"}).format(new Date(value));
 }
 
-export function UpdateNotes() {
-  const [open,setOpen]=useState(false);
+export function UpdateNotes({open,onOpenChange}:{open?:boolean;onOpenChange?:(open:boolean)=>void}) {
+  const [internalOpen,setInternalOpen]=useState(false);
+  const isOpen=open??internalOpen;
+  const setOpen=(value:boolean)=>{setInternalOpen(value);onOpenChange?.(value);};
   const [note,setNote]=useState<SpikeUpdateNote|null>(null);
   const [loading,setLoading]=useState(false);
   const [error,setError]=useState("");
-  const show=async()=>{
-    setOpen(true);setLoading(true);setError("");
-    try { setNote(await loadLatestSpikeUpdate()); }
-    catch(e) { setError(e instanceof Error?e.message:"Impossible de charger les nouveautés."); }
-    finally { setLoading(false); }
-  };
+  useEffect(()=>{if(!isOpen||note||loading)return;let active=true;setLoading(true);setError("");void loadLatestSpikeUpdate().then(value=>{if(active)setNote(value);}).catch(e=>{if(active)setError(e instanceof Error?e.message:"Impossible de charger les nouveautés.");}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[isOpen,note,loading]);
   return <>
-    <button onClick={()=>void show()} aria-label="Dernière mise à jour" title="Dernière mise à jour" className="cyber-btn cyber-btn-ghost flex h-9 w-9 items-center justify-center">
-      <Newspaper className="h-4 w-4"/>
-    </button>
-    {open&&<div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/85 p-3 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="update-notes-title">
+    {isOpen&&<div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/85 p-3 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="update-notes-title">
       <div className="cyber-panel flex max-h-[85vh] w-full max-w-xl flex-col border-cyan-400/40 p-4 sm:p-6">
         <div className="flex items-center justify-between border-b border-cyan-400/20 pb-3">
           <div><div className="flex items-center gap-2 font-mono text-[9px] tracking-[0.3em] text-cyan-300"><Newspaper className="h-3.5 w-3.5"/>CENTRE DES NOUVEAUTÉS</div><h2 id="update-notes-title" className="mt-1 font-display text-2xl font-bold tracking-wider text-slate-100">MISE À JOUR</h2></div>
