@@ -1,4 +1,4 @@
-import { Award, Cpu, Diamond, Home, LockKeyhole, Play, RotateCcw, Timer, TriangleAlert, Zap, Trophy, X, RefreshCw, Globe } from "lucide-react";
+import { Award, Diamond, Home, LockKeyhole, Play, RotateCcw, Timer, TriangleAlert, Zap, Trophy, X, RefreshCw, Globe } from "lucide-react";
 import { useEffect, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { leaderboardConfigured, loadLeaderboard, loadPlaytimeLeaderboard, type LeaderboardEntry, type PlaytimeEntry } from "../game/leaderboard";
