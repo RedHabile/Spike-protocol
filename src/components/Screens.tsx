@@ -98,8 +98,8 @@ function LeaderboardPanel({onClose}:{onClose:()=>void}) {
   );
 }
 
-export function StartScreen({ best, selectedSkin, profile, countdown, accountConnected, accountName, onOpenAccount, onOpenName, onOpenUpdates, onOpenAdmin, isAdmin, onSaveAccountName, onSelectSkin, onBuySkin, onSelectTrail, onBuyTrail, onClaimQuest, onStart }: {
-  best:number; selectedSkin:SkinId; profile:Profile; countdown:string; accountConnected:boolean; accountName:string|null; onOpenAccount:()=>void; onOpenName:()=>void; onOpenUpdates:()=>void; onOpenAdmin:()=>void; isAdmin:boolean; onSaveAccountName:(name:string)=>Promise<void>;
+export function StartScreen({ best, selectedSkin, profile, countdown, accountConnected, accountName, onOpenAccount, onOpenName, onOpenUpdates, onOpenAdmin, isAdmin, muted, onToggleSound, onSaveAccountName, onSelectSkin, onBuySkin, onSelectTrail, onBuyTrail, onClaimQuest, onStart }: {
+  best:number; selectedSkin:SkinId; profile:Profile; countdown:string; accountConnected:boolean; accountName:string|null; onOpenAccount:()=>void; onOpenName:()=>void; onOpenUpdates:()=>void; onOpenAdmin:()=>void; isAdmin:boolean; muted:boolean; onToggleSound:()=>void; onSaveAccountName:(name:string)=>Promise<void>;
   onSelectSkin:(id:SkinId)=>void; onBuySkin:(id:SkinId)=>void; onSelectTrail:(id:TrailId)=>void; onBuyTrail:(id:TrailId)=>void; onClaimQuest:(id:QuestId)=>void; onStart:()=>void;
 }) {
   const [showLeaderboard,setShowLeaderboard]=useState(false);
@@ -149,7 +149,7 @@ export function StartScreen({ best, selectedSkin, profile, countdown, accountCon
             <p className="sp-lobby-description">Chaque seconde compte. Entre dans l'arène, évite les obstacles et bats ton meilleur score.</p>
             <button onClick={startGame} className="sp-play-cta"><span className="sp-play-icon"><Play className="h-5 w-5 fill-current"/></span><span><strong>JOUER</strong><small>LANCER UNE PARTIE</small></span><b>→</b></button>
             <button onClick={()=>setShowLeaderboard(true)} className="sp-lobby-ranking"><Trophy className="h-4 w-4"/> CLASSEMENT MONDIAL <span>↗</span></button>
-            {isAdmin&&<button onClick={onOpenAdmin} className="mt-2 flex w-full items-center justify-center gap-2 border border-amber-300/40 bg-amber-300/5 px-4 py-2.5 font-mono text-[9px] font-bold tracking-[0.18em] text-amber-200 transition hover:border-amber-200 hover:bg-amber-300/10"><LockKeyhole className="h-3.5 w-3.5"/> ADMINISTRATEUR <span>↗</span></button>}
+            {isAdmin&&<button onClick={onOpenAdmin} className="mt-3 flex min-h-12 w-full items-center justify-center gap-3 border-2 border-amber-300/60 bg-amber-300/10 px-5 py-3.5 font-mono text-xs font-black tracking-[0.2em] text-amber-100 shadow-[0_0_20px_rgba(251,191,36,0.12)] transition hover:border-amber-200 hover:bg-amber-300/20 hover:shadow-[0_0_26px_rgba(251,191,36,0.22)]"><LockKeyhole className="h-5 w-5"/> ADMINISTRATEUR <span>↗</span></button>}
             <div className="sp-lobby-footnote"><span className="sp-live-dot"/> SERVEURS OPÉRATIONNELS <i/> NODE-077</div>
           </aside>
 
@@ -232,6 +232,7 @@ export function StartScreen({ best, selectedSkin, profile, countdown, accountCon
           <button className="sp-settings-action" onClick={onOpenAccount}><span><UserRound className="h-5 w-5"/></span><strong>{accountConnected?"GÉRER MON COMPTE":"SE CONNECTER"}</strong><small>{accountConnected?"Voir le compte ou se déconnecter":"Connexion et création de compte"}</small><b>OUVRIR ↗</b></button>
           <button className="sp-settings-action" onClick={onOpenName} disabled={!accountConnected}><span><Pencil className="h-5 w-5"/></span><strong>CHANGER DE PSEUDO</strong><small>{accountConnected?"Modifier ton nom dans les classements":"Connecte-toi pour modifier ton pseudo"}</small><b>{accountConnected?"MODIFIER ↗":"INDISPONIBLE"}</b></button>
           <button className="sp-settings-action" onClick={onOpenUpdates}><span><Newspaper className="h-5 w-5"/></span><strong>MISES À JOUR</strong><small>Consulter les nouveautés et les notes de version.</small><b>CONSULTER ↗</b></button>
+           <button className="sp-settings-action" onClick={onToggleSound}><span>{muted?<VolumeX className="h-5 w-5"/>:<Volume2 className="h-5 w-5"/>}</span><strong>SON DU JEU</strong><small>{muted?"Le son est actuellement désactivé":"Le son est actuellement activé"}</small><b>{muted?"ACTIVER LE SON":"COUPER LE SON"}</b></button>
         </div>
       </section>}
     </div>
