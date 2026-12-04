@@ -98,8 +98,8 @@ function LeaderboardPanel({onClose}:{onClose:()=>void}) {
   );
 }
 
-export function StartScreen({ best, selectedSkin, profile, countdown, accountConnected, accountName, onOpenAccount, onOpenName, onOpenUpdates, onSaveAccountName, onSelectSkin, onBuySkin, onSelectTrail, onBuyTrail, onClaimQuest, onStart }: {
-  best:number; selectedSkin:SkinId; profile:Profile; countdown:string; accountConnected:boolean; accountName:string|null; onOpenAccount:()=>void; onOpenName:()=>void; onOpenUpdates:()=>void; onSaveAccountName:(name:string)=>Promise<void>;
+export function StartScreen({ best, selectedSkin, profile, countdown, accountConnected, accountName, onOpenAccount, onOpenName, onOpenUpdates, onOpenAdmin, isAdmin, onSaveAccountName, onSelectSkin, onBuySkin, onSelectTrail, onBuyTrail, onClaimQuest, onStart }: {
+  best:number; selectedSkin:SkinId; profile:Profile; countdown:string; accountConnected:boolean; accountName:string|null; onOpenAccount:()=>void; onOpenName:()=>void; onOpenUpdates:()=>void; onOpenAdmin:()=>void; isAdmin:boolean; onSaveAccountName:(name:string)=>Promise<void>;
   onSelectSkin:(id:SkinId)=>void; onBuySkin:(id:SkinId)=>void; onSelectTrail:(id:TrailId)=>void; onBuyTrail:(id:TrailId)=>void; onClaimQuest:(id:QuestId)=>void; onStart:()=>void;
 }) {
   const [showLeaderboard,setShowLeaderboard]=useState(false);
@@ -149,6 +149,7 @@ export function StartScreen({ best, selectedSkin, profile, countdown, accountCon
             <p className="sp-lobby-description">Chaque seconde compte. Entre dans l'arène, évite les obstacles et bats ton meilleur score.</p>
             <button onClick={startGame} className="sp-play-cta"><span className="sp-play-icon"><Play className="h-5 w-5 fill-current"/></span><span><strong>JOUER</strong><small>LANCER UNE PARTIE</small></span><b>→</b></button>
             <button onClick={()=>setShowLeaderboard(true)} className="sp-lobby-ranking"><Trophy className="h-4 w-4"/> CLASSEMENT MONDIAL <span>↗</span></button>
+            {isAdmin&&<button onClick={onOpenAdmin} className="mt-2 flex w-full items-center justify-center gap-2 border border-amber-300/40 bg-amber-300/5 px-4 py-2.5 font-mono text-[9px] font-bold tracking-[0.18em] text-amber-200 transition hover:border-amber-200 hover:bg-amber-300/10"><LockKeyhole className="h-3.5 w-3.5"/> ADMINISTRATEUR <span>↗</span></button>}
             <div className="sp-lobby-footnote"><span className="sp-live-dot"/> SERVEURS OPÉRATIONNELS <i/> NODE-077</div>
           </aside>
 
