@@ -1,4 +1,4 @@
-import { Award, Diamond, Home, LockKeyhole, Play, RotateCcw, Timer, TriangleAlert, Zap, Trophy, X, RefreshCw, Globe } from "lucide-react";
+import { Award, Diamond, Home, LockKeyhole, Play, RotateCcw, Timer, TriangleAlert, Zap, Trophy, X, RefreshCw, Globe, Settings, UserRound, Newspaper, Pencil } from "lucide-react";
 import { useEffect, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { leaderboardConfigured, loadLeaderboard, loadPlaytimeLeaderboard, type LeaderboardEntry, type PlaytimeEntry } from "../game/leaderboard";
@@ -98,12 +98,12 @@ function LeaderboardPanel({onClose}:{onClose:()=>void}) {
   );
 }
 
-export function StartScreen({ best, selectedSkin, profile, countdown, accountConnected, accountName, onSaveAccountName, onSelectSkin, onBuySkin, onSelectTrail, onBuyTrail, onClaimQuest, onStart }: {
-  best:number; selectedSkin:SkinId; profile:Profile; countdown:string; accountConnected:boolean; accountName:string|null; onSaveAccountName:(name:string)=>Promise<void>;
+export function StartScreen({ best, selectedSkin, profile, countdown, accountConnected, accountName, onOpenAccount, onOpenName, onOpenUpdates, onSaveAccountName, onSelectSkin, onBuySkin, onSelectTrail, onBuyTrail, onClaimQuest, onStart }: {
+  best:number; selectedSkin:SkinId; profile:Profile; countdown:string; accountConnected:boolean; accountName:string|null; onOpenAccount:()=>void; onOpenName:()=>void; onOpenUpdates:()=>void; onSaveAccountName:(name:string)=>Promise<void>;
   onSelectSkin:(id:SkinId)=>void; onBuySkin:(id:SkinId)=>void; onSelectTrail:(id:TrailId)=>void; onBuyTrail:(id:TrailId)=>void; onClaimQuest:(id:QuestId)=>void; onStart:()=>void;
 }) {
   const [showLeaderboard,setShowLeaderboard]=useState(false);
-  const [activeTab,setActiveTab]=useState<"home"|"skins"|"shop"|"missions"|"achievements">("home");
+  const [activeTab,setActiveTab]=useState<"home"|"skins"|"shop"|"missions"|"achievements"|"settings">("home");
   const [newPlayerName,setNewPlayerName]=useState("");
   const [nameError,setNameError]=useState("");
   const [savingName,setSavingName]=useState(false);
@@ -116,7 +116,7 @@ export function StartScreen({ best, selectedSkin, profile, countdown, accountCon
   const trailOffers=getDailyTrailShop(shopClock);
   const shopMs=shopRemaining(shopClock);
   const shopTimer=[Math.floor(shopMs/3600000),Math.floor(shopMs%3600000/60000),Math.floor(shopMs%60000/1000)].map(v=>String(v).padStart(2,"0")).join(":");
-  return <div className="overlay-in command-center-menu absolute inset-0 z-30 overflow-y-auto px-4 py-8 sm:px-6"><div className="command-grid pointer-events-none fixed inset-0" aria-hidden="true"/><div className="command-aura command-aura-one pointer-events-none fixed" aria-hidden="true"/><div className="command-aura command-aura-two pointer-events-none fixed" aria-hidden="true"/>
+  return <div className={`overlay-in command-center-menu absolute inset-0 z-30 px-4 py-5 sm:px-6 ${activeTab==="home"?"sp-home-viewport":"overflow-y-auto"}`}><div className="command-grid pointer-events-none fixed inset-0" aria-hidden="true"/><div className="command-aura command-aura-one pointer-events-none fixed" aria-hidden="true"/><div className="command-aura command-aura-two pointer-events-none fixed" aria-hidden="true"/>
     {accountConnected&&!accountName&&<div className="fixed inset-0 z-[75] flex items-center justify-center bg-black/90 p-4 backdrop-blur-md" role="dialog" aria-modal="true" aria-label="Choisir ton pseudo">
       <div className="cyber-panel w-full max-w-md border-cyan-400/40 p-5 sm:p-6">
         <div className="font-mono text-[9px] tracking-[0.3em] text-cyan-300">IDENTITÉ EN LIGNE // ACTIVATION</div>
@@ -135,13 +135,9 @@ export function StartScreen({ best, selectedSkin, profile, countdown, accountCon
           <span><strong>SPIKE<span>PROTOCOL</span></strong><small>ARCADE SURVIVAL // ONLINE</small></span>
         </button>
         <nav className="sp-main-nav" aria-label="Navigation principale">
-          {([{id:"home",label:"JOUER"},{id:"skins",label:"AGENT"},{id:"shop",label:"BOUTIQUE"},{id:"missions",label:"MISSIONS"},{id:"achievements",label:"TROPHÉES"}] as const).map((tab,index)=><button key={tab.id} onClick={()=>setActiveTab(tab.id)} aria-current={activeTab===tab.id?"page":undefined} className={activeTab===tab.id?"is-active":""}><span className="sp-nav-index">0{index+1}</span>{tab.label}</button>)}
+          {([{id:"home",label:"JOUER"},{id:"skins",label:"AGENT"},{id:"shop",label:"BOUTIQUE"},{id:"missions",label:"MISSIONS"},{id:"achievements",label:"TROPHÉES"},{id:"settings",label:"PARAMÈTRES"}] as const).map((tab,index)=><button key={tab.id} onClick={()=>setActiveTab(tab.id)} aria-current={activeTab===tab.id?"page":undefined} className={activeTab===tab.id?"is-active":""}><span className="sp-nav-index">0{index+1}</span>{tab.label}</button>)}
         </nav>
-        <div className="sp-top-profile">
-          <span className={accountConnected?"sp-account-light is-online":"sp-account-light"}/>
-          <span className="sp-top-player"><strong>{accountName||"JOUEUR INVITÉ"}</strong><small>{accountConnected?"COMPTE CONNECTÉ":"SESSION LOCALE"}</small></span>
-          <span className="sp-top-avatar">{(accountName||"G").slice(0,1).toUpperCase()}</span>
-        </div>
+
       </header>
 
       {activeTab==="home"&&<>
@@ -223,6 +219,19 @@ export function StartScreen({ best, selectedSkin, profile, countdown, accountCon
             {activeTab==="achievements"&&<section className="menu-section mt-8 mb-8 w-full text-left">
         <div className="mb-3 flex items-end justify-between"><div><h3 className="font-display text-xl font-bold tracking-[0.15em] text-slate-100">SUCCÈS <span className="text-cyan-300">//</span></h3><p className="font-mono text-[9px] text-slate-500">Défis permanents, récompensés par des skins rares.</p></div><span className="font-mono text-[10px] text-amber-300">{profile.unlockedAchievements.length}/{ACHIEVEMENTS.length}</span></div>
         <div className="grid gap-2 sm:grid-cols-2">{ACHIEVEMENTS.map((a,index)=>{const unlocked=profile.unlockedAchievements.includes(a.id);return <div key={a.id} className="menu-card shop-item-enter flex items-center gap-3 border border-slate-700/60 bg-slate-950/60 p-3" style={{animationDelay:`${index*35}ms`}}><Award className={`h-5 w-5 shrink-0 ${unlocked?"text-amber-300":"text-slate-600"}`}/><div className="min-w-0 flex-1"><strong className="block font-mono text-[9px] text-slate-200">{a.title}</strong><span className="block font-mono text-[8px] text-slate-500">{a.description}</span></div><span className="font-mono text-[7px] text-cyan-300">{unlocked?"OBTENU":`SKIN ${a.skin.toUpperCase()}`}</span></div>})}</div>
+      </section>}
+      {activeTab==="settings"&&<section className="sp-settings-page mt-7 w-full text-left">
+        <div className="sp-settings-heading"><div><span>CONFIGURATION DU COMPTE ET DU JEU</span><h2>PARAMÈTRES <em>//</em></h2></div><Settings className="h-7 w-7 text-cyan-300"/></div>
+        <div className="sp-settings-account">
+          <div className="sp-settings-account-icon"><UserRound className="h-5 w-5"/></div>
+          <div className="min-w-0 flex-1"><small>STATUT DU COMPTE</small><strong>{accountConnected?"COMPTE CONNECTÉ":"MODE INVITÉ"}</strong><span>{accountConnected?(accountName||"Pseudo non défini"):"Connecte-toi pour synchroniser ta progression."}</span></div>
+          <i className={accountConnected?"is-online":""}/>
+        </div>
+        <div className="sp-settings-grid">
+          <button className="sp-settings-action" onClick={onOpenAccount}><span><UserRound className="h-5 w-5"/></span><strong>{accountConnected?"GÉRER MON COMPTE":"SE CONNECTER"}</strong><small>{accountConnected?"Voir le compte ou se déconnecter":"Connexion et création de compte"}</small><b>OUVRIR ↗</b></button>
+          <button className="sp-settings-action" onClick={onOpenName} disabled={!accountConnected}><span><Pencil className="h-5 w-5"/></span><strong>CHANGER DE PSEUDO</strong><small>{accountConnected?"Modifier ton nom dans les classements":"Connecte-toi pour modifier ton pseudo"}</small><b>{accountConnected?"MODIFIER ↗":"INDISPONIBLE"}</b></button>
+          <button className="sp-settings-action" onClick={onOpenUpdates}><span><Newspaper className="h-5 w-5"/></span><strong>MISES À JOUR</strong><small>Consulter les nouveautés et les notes de version.</small><b>CONSULTER ↗</b></button>
+        </div>
       </section>}
     </div>
   </div>;
