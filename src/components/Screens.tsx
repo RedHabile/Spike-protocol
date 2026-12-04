@@ -130,39 +130,45 @@ export function StartScreen({ best, selectedSkin, profile, countdown, accountCon
     </div>}
     <div className="command-content relative mx-auto flex w-full max-w-5xl flex-col items-center text-center">
       {activeTab==="home"&&<>
-        <div className="command-kicker mb-3 flex items-center gap-2 font-mono text-[10px] tracking-[0.5em] text-cyan-300/70"><Cpu className="h-3.5 w-3.5"/><span>SYS.BRÈCHE // v3.1</span><span className="blink-caret">▮</span></div>
-        <h1 className="command-title glitch font-display text-[13vw] leading-[0.9] font-bold tracking-tight text-slate-100 uppercase sm:text-7xl md:text-8xl" data-text="SPIKE">SPIKE</h1>
-        <h2 className="command-subtitle glitch neon-text-cyan font-display text-[10vw] leading-[1.05] font-bold tracking-[0.08em] text-cyan-300 uppercase sm:text-6xl" data-text="PROTOCOL">PROTOCOL</h2>
-        <p className="mt-3 max-w-md font-mono text-[10px] leading-relaxed tracking-wide text-slate-400 sm:text-xs">Survivez aux pointes. Collectez les éclats. Dépassez votre record.</p>
-        <div className="home-loadout mt-6 grid w-full max-w-3xl gap-3 md:grid-cols-[1.1fr_1fr]">
-          <div className="home-skin-card relative flex min-h-44 items-center gap-5 overflow-hidden p-5 text-left">
-            <div className="home-skin-orb shrink-0" style={{"--skin-bright":SKINS.find(s=>s.id===selectedSkin)?.bright??"#fff","--skin-mid":SKINS.find(s=>s.id===selectedSkin)?.mid??"#a5f3fc","--skin-dark":SKINS.find(s=>s.id===selectedSkin)?.dark??"#0891b2","--skin-glow":SKINS.find(s=>s.id===selectedSkin)?.glow??"#22d3ee"} as CSSProperties}/>
-            <div className="min-w-0 flex-1">
-              <span className="font-mono text-[8px] tracking-[0.25em] text-cyan-300/70">ÉQUIPEMENT ACTIF</span>
-              <strong className="mt-1 block truncate font-display text-xl font-bold tracking-wider text-white">{SKINS.find(s=>s.id===selectedSkin)?.name??"CYAN CORE"}</strong>
-              <span className="mt-1 block font-mono text-[8px] text-slate-500">{profile.unlockedSkins.length} SKINS DÉBLOQUÉS · {profile.unlockedTrails.length} TRAÎNÉES</span>
-              <button onClick={()=>setActiveTab("skins")} className="mt-3 border border-cyan-300/35 px-3 py-2 font-mono text-[8px] tracking-wider text-cyan-200 transition hover:border-cyan-200 hover:bg-cyan-300/10">GÉRER LA COLLECTION ↗</button>
+        <section className="sp-home-hero w-full">
+          <div className="sp-home-copy">
+            <div className="sp-home-kicker"><span className="sp-live-dot"/> SPIKE NETWORK <span className="sp-kicker-divider">/</span> NODE-77 ONLINE</div>
+            <p className="sp-home-overline">ARCADE SURVIVAL EXPERIENCE</p>
+            <h1 className="sp-home-title">SPIKE<span>PROTOCOL</span></h1>
+            <p className="sp-home-description">Entre dans l'arène. Esquive les obstacles, collecte les éclats et construis ta légende.</p>
+            <div className="sp-home-actions">
+              <button onClick={startGame} className="sp-launch-button"><span><Play className="h-5 w-5 fill-current"/></span><span><strong>LANCER UNE PARTIE</strong><small>PRÊT À ENTRER DANS L'ARÈNE ?</small></span><b>↗</b></button>
+              <button onClick={()=>setShowLeaderboard(true)} className="sp-ranking-button"><Trophy className="h-4 w-4"/> CLASSEMENT MONDIAL</button>
             </div>
+            <div className="sp-home-status"><span className={accountConnected?"is-online":""}/><span>{accountConnected?"PROFIL SYNCHRONISÉ":"MODE INVITÉ"}</span><i/> <span>{accountConnected?"PROGRESSION SAUVEGARDÉE EN LIGNE":"CONNECTE-TOI POUR SAUVEGARDER TES SCORES"}</span></div>
           </div>
-          <div className="home-stats-grid grid grid-cols-2 gap-2">
-            <div className="home-stat-card"><span>NIVEAU</span><strong className="text-cyan-200">{level}</strong></div>
-            <div className="home-stat-card"><span>CRÉDITS</span><strong className="text-amber-200">{profile.credits.toLocaleString("fr-FR")} ◆</strong></div>
-            <div className="home-stat-card"><span>RECORD PERSONNEL</span><strong>{best.toLocaleString("fr-FR")}</strong></div>
-            <div className="home-stat-card"><span>PARTIES JOUÉES</span><strong>{profile.runs.toLocaleString("fr-FR")}</strong></div>
+          <div className="sp-home-showcase">
+            <div className="sp-showcase-top"><span>OPÉRATEUR ACTIF</span><span className="sp-showcase-id">SP / 077</span></div>
+            <div className="sp-showcase-art">
+              <div className="sp-showcase-ring sp-ring-one"/><div className="sp-showcase-ring sp-ring-two"/>
+              <div className="home-skin-orb sp-showcase-orb" style={{"--skin-bright":SKINS.find(s=>s.id===selectedSkin)?.bright??"#fff","--skin-mid":SKINS.find(s=>s.id===selectedSkin)?.mid??"#a5f3fc","--skin-dark":SKINS.find(s=>s.id===selectedSkin)?.dark??"#0891b2","--skin-glow":SKINS.find(s=>s.id===selectedSkin)?.glow??"#22d3ee"} as CSSProperties}/>
+              <span className="sp-art-corner sp-corner-a"/><span className="sp-art-corner sp-corner-b"/>
+              <span className="sp-art-coordinate">37° 14' / 09° 77'</span>
+            </div>
+            <div className="sp-showcase-bottom"><div><small>SKIN ÉQUIPÉ</small><strong>{SKINS.find(s=>s.id===selectedSkin)?.name??"CYAN CORE"}</strong></div><button onClick={()=>setActiveTab("skins")}>MODIFIER <span>↗</span></button></div>
+            <div className="sp-showcase-counts"><span>{profile.unlockedSkins.length} <small>SKINS</small></span><i/><span>{profile.unlockedTrails.length} <small>TRAILS</small></span><i/><span>{profile.unlockedAchievements.length} <small>SUCCÈS</small></span></div>
           </div>
-        </div>
-        <div className="mt-3 h-1.5 w-full max-w-3xl overflow-hidden rounded-full bg-slate-800"><div className="h-full bg-gradient-to-r from-cyan-500 to-cyan-200 transition-all" style={{width:`${Math.min(100,xp/needed*100)}%`}}/></div>
-        <div className="flex w-full max-w-3xl justify-between font-mono text-[8px] text-slate-500"><span>{xp}/{needed} XP POUR LE NIVEAU {level+1}</span><span>{profile.xp.toLocaleString("fr-FR")} XP AU TOTAL</span></div>
-        <div className="command-actions mt-5 flex w-full max-w-3xl flex-col gap-2 sm:flex-row">
-          <button onClick={startGame} className="cyber-btn cyber-btn-primary flex-[1.4] px-8 py-4 text-xs font-bold tracking-[0.3em]"><span className="inline-flex items-center justify-center gap-3"><Play className="h-4 w-4 fill-current"/>JOUER</span></button>
-          <button onClick={()=>setShowLeaderboard(true)} className="cyber-btn cyber-btn-ghost flex-1 px-5 py-4 text-xs font-bold tracking-[0.2em]"><span className="inline-flex items-center justify-center gap-2"><Trophy className="h-4 w-4 text-amber-300"/>CLASSEMENT</span></button>
-        </div>
-        <div className={`mt-3 w-full max-w-3xl border p-3 text-left font-mono text-[9px] leading-relaxed ${accountConnected?"border-emerald-400/30 bg-emerald-400/5 text-emerald-200":"border-cyan-400/30 bg-cyan-400/5 text-cyan-100"}`}>
-          <strong className="block tracking-wider">{accountConnected?"COMPTE CONNECTÉ":"CONSEIL : CONNECTE-TOI AVEC GMAIL"}</strong>
-          {accountConnected?"Tes prochains records et ton temps de jeu seront associés à ton compte.":"Connecte-toi avec une adresse e-mail pour apparaître dans les records mondiaux. Tu peux jouer sans compte."}
-        </div>
+        </section>
+        <section className="sp-player-overview">
+          <div className="sp-level-panel">
+            <div className="sp-level-heading"><div><span className="sp-section-label">PROGRESSION DU JOUEUR</span><strong>NIVEAU <b>{level}</b></strong></div><span className="sp-xp-total">{profile.xp.toLocaleString("fr-FR")} XP TOTAL</span></div>
+            <div className="sp-xp-track"><span style={{width:`${Math.min(100,xp/needed*100)}%`}}/></div>
+            <div className="sp-xp-foot"><span>{xp} / {needed} XP</span><span>PROCHAIN NIVEAU {level+1}</span></div>
+          </div>
+          <div className="sp-stat-strip">
+            <div><span>CRÉDITS</span><strong className="sp-credit-value">{profile.credits.toLocaleString("fr-FR")} <i>◆</i></strong><small>PORTE-MONNAIE</small></div>
+            <div><span>RECORD</span><strong>{best.toLocaleString("fr-FR")}</strong><small>MEILLEUR SCORE</small></div>
+            <div><span>PARTIES</span><strong>{profile.runs.toLocaleString("fr-FR")}</strong><small>SESSIONS JOUÉES</small></div>
+          </div>
+        </section>
         {showLeaderboard&&<LeaderboardPanel onClose={()=>setShowLeaderboard(false)}/>}
       </>}
+
       <nav className="menu-navigation mt-7 grid w-full grid-cols-2 gap-2 sm:grid-cols-5" aria-label="Navigation principale">
         {([{id:"home",label:"ACCUEIL"},{id:"skins",label:"COLLECTION"},{id:"shop",label:"BOUTIQUE"},{id:"missions",label:"MISSIONS"},{id:"achievements",label:"SUCCÈS"}] as const).map(tab=><button key={tab.id} onClick={()=>setActiveTab(tab.id)} aria-current={activeTab===tab.id?"page":undefined} className={`menu-nav-item border px-3 py-3 font-mono text-[9px] font-bold tracking-[0.16em] transition-all ${activeTab===tab.id?"border-cyan-300 bg-cyan-300/10 text-cyan-100":"border-slate-700 bg-slate-950/70 text-slate-500 hover:border-cyan-400/50"}`}>{tab.label}</button>)}
       </nav>
