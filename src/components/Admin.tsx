@@ -3,14 +3,17 @@ import { LockKeyhole, X, ShieldCheck } from "lucide-react";
 import { fetchAdminRecords, loadCloudProfile, runAdminAction, type AdminRecord } from "../game/cloud";
 import type { Profile } from "../game/progression";
 
-const ADMIN_EMAIL="ethan.ventre2411@gmail.com";
+export const ADMIN_EMAIL="ethan.ventre2411@gmail.com";
 
 const skins=["classic","plasma","toxic","sunset","ice","void","cobalt","crimson","sandstorm","digital","carbon","royal","hazard","aurora","obsidian","titan","eclipse","inferno","overdrive","apex","warborn","headhunter","immortal","vanguard","overlord","spectral","nebula","prism","royalflare","deepsea","rosequartz","cyberpunk","goldrush","ghostwire","starlight","venomwave","frostbite","bloodmoon","neonviper","galaxy","chromatic","sunken","emberstorm","ultraviolet","hologram","singularity","streakskin","cybernova","ionstorm","phantomx","radiant","abyssal","matrix","novaedge","paradox","overclock","arcticpulse","redshift","circuitgold","deepnova","toxicbyte","starlancer"];
 const trails=["comet","lightning","embers","prism","glitch","aurora","void","stardust","rainbow","toxicmist","pinknova","blueflame","sunflare","pixelstorm","moonlight","dragon","sakura","electric","arctic","golden","cyberstream","blackhole","dreamwave","lavacosmic"];
 
-export function AdminPanel({user,onProfileUpdated}:{user:{id:string;email?:string}|null;onProfileUpdated?:(profile:Profile)=>void}) {
+export function AdminPanel({user,onProfileUpdated,open,onOpenChange}:{user:{id:string;email?:string}|null;onProfileUpdated?:(profile:Profile)=>void;open:boolean;onOpenChange:(open:boolean)=>void}) {
  if (user?.email?.trim().toLowerCase() !== ADMIN_EMAIL) return null;
- const [open,setOpen]=useState(false),[code,setCode]=useState(""),[email,setEmail]=useState(""),[kind,setKind]=useState<"credits"|"xp"|"xp_reset"|"skin_add"|"skin_remove"|"skin_all"|"trail_add"|"trail_remove"|"trail_all"|"trail_remove_all"|"skin_remove_all"|"credits_reset"|"reset_inventory"|"warning_create"|"update_publish">("credits"),[amount,setAmount]=useState("100"),[reason,setReason]=useState("Pseudonyme non approprié."),[updateTitle,setUpdateTitle]=useState(""),[updateContent,setUpdateContent]=useState(""),[previewing,setPreviewing]=useState(false),[approved,setApproved]=useState(false),[direction,setDirection]=useState<"add"|"remove">("add"),[skin,setSkin]=useState("plasma"),[trail,setTrail]=useState("lightning"),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState(""),[records,setRecords]=useState<AdminRecord[]>([]),[recordsBusy,setRecordsBusy]=useState(false),[recordsError,setRecordsError]=useState("");
+ const [internalOpen,setInternalOpen]=useState(false);
+ const isOpen=open;
+ const setOpen=(value:boolean)=>{setInternalOpen(value);onOpenChange(value);};
+[code,setCode]=useState(""),[email,setEmail]=useState(""),[kind,setKind]=useState<"credits"|"xp"|"xp_reset"|"skin_add"|"skin_remove"|"skin_all"|"trail_add"|"trail_remove"|"trail_all"|"trail_remove_all"|"skin_remove_all"|"credits_reset"|"reset_inventory"|"warning_create"|"update_publish">("credits"),[amount,setAmount]=useState("100"),[reason,setReason]=useState("Pseudonyme non approprié."),[updateTitle,setUpdateTitle]=useState(""),[updateContent,setUpdateContent]=useState(""),[previewing,setPreviewing]=useState(false),[approved,setApproved]=useState(false),[direction,setDirection]=useState<"add"|"remove">("add"),[skin,setSkin]=useState("plasma"),[trail,setTrail]=useState("lightning"),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState(""),[records,setRecords]=useState<AdminRecord[]>([]),[recordsBusy,setRecordsBusy]=useState(false),[recordsError,setRecordsError]=useState("");
  const submit=async()=>{
   if(kind==="update_publish"&&!previewing){
    const textToCheck=updateTitle+"\n"+updateContent;
@@ -33,8 +36,7 @@ export function AdminPanel({user,onProfileUpdated}:{user:{id:string;email?:strin
   finally { setBusy(false); }
  };
  return <>
-  <button onClick={()=>{setOpen(true);setError("");setMessage("");}} className="cyber-btn cyber-btn-ghost fixed right-[190px] top-16 z-50 flex items-center gap-2 border border-amber-300/50 bg-slate-950/95 px-3 py-2.5 font-mono text-[9px] tracking-[0.18em] text-amber-200 shadow-[0_0_18px_rgba(251,191,36,0.16)] transition-all hover:border-amber-200 hover:bg-amber-300/10 hover:shadow-[0_0_24px_rgba(251,191,36,0.3)] sm:left-[190px] sm:right-auto sm:top-5"><LockKeyhole className="h-3.5 w-3.5 text-amber-300"/>ADMIN</button>
-  {open&&<div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/90 p-4 backdrop-blur-md" role="dialog" aria-modal="true" aria-label="Panneau administrateur">
+  {isOpen&&<div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/90 p-4 backdrop-blur-md" role="dialog" aria-modal="true" aria-label="Panneau administrateur">
    <div className="cyber-panel w-full max-w-md border-amber-300/40 p-5">
     <div className="mb-4 flex items-center justify-between border-b border-amber-300/20 pb-3"><div><div className="flex items-center gap-2 font-mono text-[9px] tracking-[0.3em] text-amber-300"><ShieldCheck className="h-3.5 w-3.5"/>ACCÈS RESTREINT</div><h2 className="mt-1 font-display text-2xl font-bold text-slate-100">ADMINISTRATEUR</h2></div><button onClick={()=>setOpen(false)} aria-label="Fermer" className="cyber-btn cyber-btn-ghost flex h-9 w-9 items-center justify-center"><X className="h-4 w-4"/></button></div>
     {!user?<p className="font-mono text-xs text-rose-300">Connecte-toi à ton compte joueur avant d'ouvrir le panneau admin.</p>:<div className="space-y-3">
