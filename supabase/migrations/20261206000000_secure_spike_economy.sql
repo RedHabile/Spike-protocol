@@ -11,6 +11,47 @@ alter function public.get_my_spike_name() set schema private;
 alter function public.link_spike_playtime_to_account(uuid, uuid, text) set schema private;
 alter function public.submit_spike_playtime(uuid, text, integer) set schema private;
 
+-- A guest playtime row can only be linked when the signed-in account already owns that exact pseudo.
+create or replace function private.link_spike_playtime_to_account(
+  p_guest_player_id uuid,
+  p_account_id uuid,
+  p_player_name text
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  guest_row public.playtime_leaderboard%rowtype;
+  clean_name text := btrim(regexp_replace(coalesce(p_player_name, ''), '[[:space:]]+', ' ', 'g'));
+begin
+  if auth.uid() is null or auth.uid() <> p_account_id then raise exception 'Non autorisé'; end if;
+  if p_guest_player_id is null or p_guest_player_id = p_account_id then return; end if;
+  if not exists (
+    select 1 from public.spike_player_names
+    where user_id = auth.uid() and lower(player_name) = lower(clean_name)
+  ) then return; end if;
+
+  select * into guest_row
+  from public.playtime_leaderboard
+  where player_id = p_guest_player_id
+  for update;
+
+  if not found or clean_name = '' or lower(guest_row.player_name) <> lower(clean_name) then return; end if;
+  if exists (select 1 from auth.users where id = p_guest_player_id) then return; end if;
+
+  insert into public.playtime_leaderboard(player_id,player_name,total_seconds,updated_at)
+  values(p_account_id,guest_row.player_name,guest_row.total_seconds,now())
+  on conflict (player_id) do update
+    set player_name=excluded.player_name,
+        total_seconds=public.playtime_leaderboard.total_seconds+excluded.total_seconds,
+        updated_at=now();
+
+  delete from public.playtime_leaderboard where player_id=p_guest_player_id;
+end;
+$;
+
 -- XP curve helpers, kept outside the exposed API.
 create or replace function private.spike_xp_for_next_level(p_level integer)
 returns integer
