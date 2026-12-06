@@ -21,7 +21,7 @@ returns void
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $$
 declare
   guest_row public.playtime_leaderboard%rowtype;
   clean_name text := btrim(regexp_replace(coalesce(p_player_name, ''), '[[:space:]]+', ' ', 'g'));
@@ -50,7 +50,7 @@ begin
 
   delete from public.playtime_leaderboard where player_id=p_guest_player_id;
 end;
-$;
+$$;
 
 -- XP curve helpers, kept outside the exposed API.
 create or replace function private.spike_xp_for_next_level(p_level integer)
