@@ -300,6 +300,9 @@ export class GameEngine {
 
     this.resize();
     window.addEventListener("resize", this.resize);
+    window.addEventListener("orientationchange", this.resize);
+    window.addEventListener("pageshow", this.resize);
+    window.visualViewport?.addEventListener("resize", this.resize);
     // Une reprise d'onglet ne doit pas provoquer de rattrapage temporel.
     document.addEventListener("visibilitychange", this.onVisibilityChange);
     window.addEventListener("keydown", this.onKey);
@@ -313,6 +316,9 @@ export class GameEngine {
     this.destroyed = true;
     cancelAnimationFrame(this.raf);
     window.removeEventListener("resize", this.resize);
+    window.removeEventListener("orientationchange", this.resize);
+    window.removeEventListener("pageshow", this.resize);
+    window.visualViewport?.removeEventListener("resize", this.resize);
     document.removeEventListener("visibilitychange", this.onVisibilityChange);
     window.removeEventListener("keydown", this.onKey);
     this.canvas.removeEventListener("pointerdown", this.onPointer);
