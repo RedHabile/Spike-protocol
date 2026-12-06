@@ -411,7 +411,7 @@ begin
     seed := mod(day_number::numeric + 2654435769, 4294967296)::bigint;
     for i in reverse array_length(skin_pool,1)..2 loop
       seed := mod(seed::numeric * 1664525 + 1013904223, 4294967296)::bigint;
-      j := (seed % i)::integer + 1;
+      j := floor(seed::numeric * i / 4294967296)::integer + 1;
       tmp := skin_pool[i]; skin_pool[i] := skin_pool[j]; skin_pool[j] := tmp;
     end loop;
     item_index := array_position(skin_pool, p_item_id);
