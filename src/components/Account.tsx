@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { LogIn, LogOut, X, ShieldCheck } from "lucide-react";
-import { signIn, signUp, signOut, resendConfirmationEmail, type AuthUser } from "../game/cloud";
+import { signIn, signUp, signOut, resendConfirmationEmail, requestPasswordReset, updateAccountPassword, type AuthUser } from "../game/cloud";
 
 export function AccountWidget({ user, playerName, autoPrompt = false, open, onOpenChange, nameOpen, onNameOpenChange, onAuthenticated, onSignedOut, onChangeName }: {
   user: AuthUser | null;
@@ -43,8 +43,9 @@ export function AccountWidget({ user, playerName, autoPrompt = false, open, onOp
   };
 
   useEffect(() => {
-    if (autoPrompt && !user) setOpen(true);
-  }, [autoPrompt, user]);
+    if (recoveryLink) { setMode("update"); setOpen(true); }
+    else if (autoPrompt && !user) setOpen(true);
+  }, [autoPrompt, user, recoveryLink]);
 
   const submit = async () => {
     setBusy(true);
@@ -71,6 +72,26 @@ export function AccountWidget({ user, playerName, autoPrompt = false, open, onOp
     } finally {
       setBusy(false);
     }
+  };
+
+  const sendPasswordReset = async () => {
+    setBusy(true); setError(""); setMessage("");
+    try {
+      await requestPasswordReset(email);
+      setMessage("Si un compte correspond à cette adresse, un lien de réinitialisation vient d’être envoyé. Vérifie aussi les courriers indésirables.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Impossible d’envoyer le lien de réinitialisation."); }
+    finally { setBusy(false); }
+  };
+
+  const saveNewPassword = async () => {
+    setBusy(true); setError(""); setMessage("");
+    try {
+      await updateAccountPassword(password);
+      window.history.replaceState({}, document.title, window.location.pathname + window.location.hash);
+      setPassword(""); setMode("login");
+      setMessage("Mot de passe modifié. Tu peux maintenant te connecter avec ton nouveau mot de passe.");
+    } catch (e) { setError(e instanceof Error ? e.message : "Impossible de modifier le mot de passe. Demande un nouveau lien."); }
+    finally { setBusy(false); }
   };
 
   const resend = async () => {
@@ -143,11 +164,16 @@ export function AccountWidget({ user, playerName, autoPrompt = false, open, onOp
           </div>
           <label className="block font-mono text-[9px] tracking-widest text-slate-400">ADRESSE E-MAIL</label>
           <input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="toi@exemple.fr" className="w-full border border-slate-700 bg-slate-950 px-3 py-3 font-mono text-xs text-slate-100 outline-none focus:border-cyan-300" />
-          <label className="block pt-1 font-mono text-[9px] tracking-widest text-slate-400">MOT DE PASSE</label>
-          <input type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={e => setPassword(e.target.value)} onKeyDown={e => { if (e.key === "Enter") void submit(); }} placeholder="8 caractères minimum" className="w-full border border-slate-700 bg-slate-950 px-3 py-3 font-mono text-xs text-slate-100 outline-none focus:border-cyan-300" />
+          {mode !== "recover" && <label className="block pt-1 font-mono text-[9px] tracking-widest text-slate-400">MOT DE PASSE {mode === "update" ? "NOUVEAU" : ""}</label>}
+          {mode !== "recover" && <input type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={e => setPassword(e.target.value)} onKeyDown={e => { if (e.key === "Enter") void (mode === "update" ? saveNewPassword() : submit()); }} placeholder="8 caractères minimum" className="w-full border border-slate-700 bg-slate-950 px-3 py-3 font-mono text-xs text-slate-100 outline-none focus:border-cyan-300" />}
           {mode === "register" && <p className="font-mono text-[8px] leading-relaxed text-slate-500">Utilise une adresse e-mail à laquelle tu as accès. Un e-mail de confirmation peut être demandé.</p>}
-          <button type="button" onClick={() => void resend()} disabled={busy || !email.trim()} className="w-full border border-cyan-400/30 px-3 py-2 font-mono text-[9px] tracking-wider text-cyan-200 disabled:opacity-40">{busy ? "ENVOI..." : "RENVOYER LE MAIL DE CONFIRMATION"}</button>
-          <button onClick={() => void submit()} disabled={busy || !email.trim() || password.length < 8} className="cyber-btn cyber-btn-primary flex w-full items-center justify-center gap-2 px-4 py-3 font-mono text-[10px] disabled:opacity-50"><LogIn className="h-4 w-4" />{busy ? "VEUILLEZ PATIENTER..." : mode === "login" ? "SE CONNECTER" : "CRÉER MON COMPTE"}</button>
+          {mode === "update" && <p className="font-mono text-[9px] text-cyan-200">Choisis ton nouveau mot de passe pour récupérer ton compte.</p>}
+          {mode === "recover" && <p className="font-mono text-[9px] text-cyan-200">Nous enverrons un lien sécurisé à cette adresse si elle correspond à un compte.</p>}
+          {mode === "login" && <button type="button" onClick={() => { setMode("recover"); setMessage(""); setError(""); }} className="w-full border border-cyan-400/30 px-3 py-2 font-mono text-[9px] tracking-wider text-cyan-200">MOT DE PASSE OUBLIÉ ?</button>}
+          {mode === "register" && <button type="button" onClick={() => void resend()} disabled={busy || !email.trim()} className="w-full border border-cyan-400/30 px-3 py-2 font-mono text-[9px] tracking-wider text-cyan-200 disabled:opacity-40">{busy ? "ENVOI..." : "RENVOYER LE MAIL DE CONFIRMATION"}</button>}
+          {mode === "recover" && <button type="button" onClick={() => void sendPasswordReset()} disabled={busy || !email.trim()} className="cyber-btn cyber-btn-primary w-full px-4 py-3 font-mono text-[10px] disabled:opacity-50">{busy ? "ENVOI..." : "ENVOYER LE LIEN DE RÉINITIALISATION"}</button>}
+          {mode === "update" && <button type="button" onClick={() => void saveNewPassword()} disabled={busy || password.length < 8} className="cyber-btn cyber-btn-primary w-full px-4 py-3 font-mono text-[10px] disabled:opacity-50">{busy ? "MODIFICATION..." : "ENREGISTRER LE NOUVEAU MOT DE PASSE"}</button>}
+          {(mode === "login" || mode === "register") && <button onClick={() => void submit()} disabled={busy || !email.trim() || password.length < 8} className="cyber-btn cyber-btn-primary flex w-full items-center justify-center gap-2 px-4 py-3 font-mono text-[10px] disabled:opacity-50"><LogIn className="h-4 w-4" />{busy ? "VEUILLEZ PATIENTER..." : mode === "login" ? "SE CONNECTER" : "CRÉER MON COMPTE"}</button>}
           <button type="button" onClick={skip} className="w-full border border-slate-700 px-3 py-3 font-mono text-[10px] tracking-wider text-slate-400 transition hover:border-slate-500 hover:text-slate-200">PASSER POUR LE MOMENT</button>
         </div>}
 
