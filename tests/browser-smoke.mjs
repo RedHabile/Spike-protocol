@@ -26,9 +26,14 @@ for (const [name, engine] of engines) {
       await customize.click();
       await page.getByRole("heading", { name: /GALERIE DES SKINS/ }).waitFor({ state: "visible" });
       const skinCards = page.locator(".shop-product-card");
-      if (await skinCards.count() < 1) errors.push("Galerie de skins vide");
+      const allSkinCount = await skinCards.count();
+      if (allSkinCount < 2) errors.push("Galerie de skins vide ou incomplète");
       await page.getByRole("button", { name: "À DÉBLOQUER" }).click();
-      if (await skinCards.count() < 1) errors.push("Filtre des skins verrouillés vide");
+      const lockedSkinCount = await skinCards.count();
+      if (lockedSkinCount < 1 || lockedSkinCount >= allSkinCount) errors.push("Filtre des skins verrouillés incorrect");
+      await page.getByRole("button", { name: "DÉBLOQUÉS" }).click();
+      const ownedSkinCount = await skinCards.count();
+      if (ownedSkinCount < 1 || ownedSkinCount >= allSkinCount) errors.push("Filtre des skins débloqués incorrect");
       const metrics = await page.evaluate(() => ({
         width: document.documentElement.clientWidth,
         scrollWidth: document.documentElement.scrollWidth,
