@@ -571,3 +571,5 @@ grant execute on function public.purchase_spike_item(text,text) to authenticated
 
 -- The old direct score RPC is no longer a valid way to publish records.
 revoke all on function public.submit_spike_score(uuid,text,integer) from public, anon, authenticated;
+
+notify pgrst, 'reload schema';
