@@ -14,7 +14,8 @@ export function AccountWidget({ user, playerName, autoPrompt = false, open, onOp
   const [internalOpen, setInternalOpen] = useState(false);
   const isOpen=open??internalOpen;
   const setOpen=(value:boolean)=>{setInternalOpen(value);onOpenChange?.(value);};
-  const [mode, setMode] = useState<"login" | "register">("login");
+  const recoveryLink = new URLSearchParams(window.location.search).get("recovery") === "1";
+  const [mode, setMode] = useState<"login" | "register" | "recover" | "update">(recoveryLink ? "update" : "login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
