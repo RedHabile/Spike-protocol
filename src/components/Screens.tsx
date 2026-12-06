@@ -106,6 +106,7 @@ export function StartScreen({ best, selectedSkin, profile, countdown, accountCon
   const [activeTab,setActiveTab]=useState<"home"|"skins"|"shop"|"missions"|"achievements"|"settings">("home");
   const [skinFilter,setSkinFilter]=useState<"all"|"owned"|"locked">("all");
   const [previewSkinId,setPreviewSkinId]=useState<SkinId>(selectedSkin);
+  useEffect(()=>setPreviewSkinId(selectedSkin),[selectedSkin]);
   const [newPlayerName,setNewPlayerName]=useState("");
   const [nameError,setNameError]=useState("");
   const [savingName,setSavingName]=useState(false);
