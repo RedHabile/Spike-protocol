@@ -1,0 +1,111 @@
+/* Cross-browser layout hardening for Spike Protocol */
+:root { color-scheme: dark; }
+html { min-height: 100%; min-height: -webkit-fill-available; background: #05070d; }
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  overflow-x: hidden;
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+#root {
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  isolation: isolate;
+}
+button, input, textarea, select { font: inherit; }
+button { touch-action: manipulation; }
+button:focus-visible, a:focus-visible, input:focus-visible {
+  outline: 2px solid #67e8f9;
+  outline-offset: 3px;
+}
+canvas {
+  display: block;
+  max-width: 100%;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.command-center-menu {
+  box-sizing: border-box;
+  padding-top: max(12px, env(safe-area-inset-top)) !important;
+  padding-bottom: max(18px, env(safe-area-inset-bottom)) !important;
+  padding-left: max(12px, env(safe-area-inset-left)) !important;
+  padding-right: max(12px, env(safe-area-inset-right)) !important;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.sp-game-shell { width: 100%; min-width: 0; }
+.sp-topbar, .sp-lobby, .sp-lobby-footer { min-width: 0; }
+.sp-main-nav { min-width: 0; scrollbar-width: none; }
+.sp-main-nav::-webkit-scrollbar { display: none; }
+.sp-lobby-menu, .sp-arena-stage, .sp-lobby-side { min-width: 0; }
+.sp-lobby-description, .sp-stage-caption strong { overflow-wrap: anywhere; }
+.shop-product-card, .shop-trail-card, .menu-card { min-width: 0; }
+.shop-product-card button, .shop-trail-card button, .sp-settings-action { min-height: 44px; }
+.leaderboard-window { max-height: 100vh; max-height: 100dvh; }
+.leaderboard-backdrop { padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+
+@supports not (height: 100dvh) {
+  body, #root { min-height: 100vh; }
+  .leaderboard-backdrop { height: 100vh !important; }
+}
+
+@media (max-width: 380px) {
+  .command-center-menu { padding-left: 10px !important; padding-right: 10px !important; }
+  .sp-brand strong { font-size: 13px; }
+  .sp-brand small { font-size: 6px; }
+  .sp-main-nav button { flex: 0 0 auto; padding-left: 9px; padding-right: 9px; font-size: 7px; }
+  .sp-lobby-title { font-size: clamp(38px, 12vw, 48px) !important; }
+  .sp-footer-collection { gap: 8px; }
+  .shop-product-art { min-height: 132px; }
+  .leaderboard-tab { padding-left: 9px !important; padding-right: 9px !important; font-size: 8px !important; }
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .sp-home-viewport { overflow-y: auto !important; }
+  .sp-game-shell { height: auto !important; min-height: 0 !important; }
+  .sp-topbar { min-height: 48px; margin-bottom: 10px; }
+  .sp-lobby {
+    grid-template-columns: minmax(170px, .8fr) minmax(220px, 1.2fr) !important;
+    min-height: 0;
+    gap: 12px;
+  }
+  .sp-lobby-menu { padding-top: 6px; padding-bottom: 6px; }
+  .sp-lobby-eyebrow { margin-top: 16px; }
+  .sp-lobby-title { font-size: clamp(34px, 5vw, 48px) !important; }
+  .sp-lobby-description { margin-top: 8px; font-size: 9px; line-height: 1.5; }
+  .sp-play-cta { min-height: 48px; margin-top: 10px; }
+  .sp-play-icon { width: 32px; height: 32px; }
+  .sp-arena-stage { grid-column: 2; grid-row: 1; min-height: 300px; }
+  .sp-lobby-side {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .sp-player-card, .sp-wallet-card, .sp-record-card { padding: 10px; }
+  .sp-lobby-footer { margin-top: 8px; padding: 8px 0; }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sp-main-nav button:hover, .shop-product-card:hover, .menu-card:hover {
+    border-color: rgba(103, 232, 249, .42);
+  }
+}
+@media (hover: none) {
+  .sp-play-cta:hover, .sp-settings-action:hover { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
