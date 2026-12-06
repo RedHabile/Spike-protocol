@@ -49,7 +49,13 @@ export async function restoreAccount(): Promise<AuthUser | null> {
   const refreshToken = hash.get("refresh_token");
   if (accessToken && refreshToken) {
     session = storeSession({ access_token:accessToken, refresh_token:refreshToken, expires_in:Number(hash.get("expires_in") || 3600) });
-    window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
+    if (hash.get("type") === "recovery") {
+      const params = new URLSearchParams(window.location.search);
+      params.set("recovery", "1");
+      window.history.replaceState({}, document.title, window.location.pathname + (params.toString() ? `?${params}` : ""));
+    } else {
+      window.history.replaceState({}, document.title, window.location.pathname + window.location.search);
+    }
   }
   if (!session) return null;
   try {
@@ -79,6 +85,24 @@ export async function signUp(email: string, password: string): Promise<SignUpRes
   const user = data.user || (data.id ? { id:data.id, email:data.email } : null);
   if (!user) throw new Error("Réponse inattendue de Supabase. Réessaie dans quelques instants.");
   return { user, needsEmailConfirmation:!data.access_token };
+}
+
+
+export async function requestPasswordReset(email: string): Promise<void> {
+  const redirect = "https://redhabile.github.io/Spike-protocol/?recovery=1";
+  const response = await fetch(`${PROJECT_URL}/auth/v1/recover?redirect_to=${encodeURIComponent(redirect)}`, {
+    method:"POST", headers:headers(), body:JSON.stringify({ email:email.trim() }),
+  });
+  if (!response.ok) throw await responseError(response);
+}
+
+export async function updateAccountPassword(password: string): Promise<void> {
+  if (password.length < 8) throw new Error("Le mot de passe doit contenir au moins 8 caractères.");
+  const session = await validSession();
+  const response = await fetch(`${PROJECT_URL}/auth/v1/user`, {
+    method:"PUT", headers:headers(session.access_token), body:JSON.stringify({ password }),
+  });
+  if (!response.ok) throw await responseError(response);
 }
 
 
