@@ -75,7 +75,7 @@ as $$
 declare
   allowed_write boolean :=
     coalesce(current_setting('spike.allow_economy_write', true), '') = 'on'
-    or coalesce(current_setting('request.jwt.claim.role', true), '') = 'service_role';
+    or coalesce(current_setting('request.jwt.claim.role', true), nullif(current_setting('request.jwt.claims', true), '')::jsonb->>'role', '') = 'service_role';
 begin
   new.profile := coalesce(new.profile, '{}'::jsonb);
   if allowed_write then
@@ -248,6 +248,7 @@ begin
   from public.player_profiles
   where user_id = auth.uid()
   for update;
+  old_profile := coalesce(old_profile, '{}'::jsonb);
 
   next_xp := greatest(0, coalesce((old_profile->>'xp')::bigint, 0)) + safe_xp;
   next_credits := greatest(0, coalesce((old_profile->>'credits')::bigint, 0)) + safe_credits;
