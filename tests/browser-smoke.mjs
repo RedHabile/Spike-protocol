@@ -30,10 +30,10 @@ for (const [name, engine] of engines) {
       const skinCards = page.locator(".shop-product-card");
       const allSkinCount = await skinCards.count();
       if (allSkinCount < 2) errors.push("Galerie de skins vide ou incomplète");
-      await page.getByRole("button", { name: "À DÉBLOQUER" }).click();
+      await page.getByRole("button", { name: "À DÉBLOQUER", exact: true }).click();
       const lockedSkinCount = await skinCards.count();
       if (lockedSkinCount < 1 || lockedSkinCount >= allSkinCount) errors.push("Filtre des skins verrouillés incorrect");
-      await page.getByRole("button", { name: "DÉBLOQUÉS" }).click();
+      await page.getByRole("button", { name: "DÉBLOQUÉS", exact: true }).click();
       const ownedSkinCount = await skinCards.count();
       if (ownedSkinCount < 1 || ownedSkinCount >= allSkinCount) errors.push("Filtre des skins débloqués incorrect");
       const metrics = await page.evaluate(() => ({
