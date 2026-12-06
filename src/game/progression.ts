@@ -125,7 +125,7 @@ export function getDailyShop(now=Date.now()):DailyShopOffer[]{
 }
 export function getDailyTrailShop(now=Date.now()):DailyTrailOffer[]{
  const day=Math.floor(now/DAY),pool=[...SHOP_TRAIL_IDS];let seed=(day+0x7f4a7c15)>>>0;
- const random=()=>{seed=(seed*1103515245+12345)>>>0;return seed/4294967296;};
+ const random=()=>{seed=(Math.imul(seed,1103515245)+12345)>>>0;return seed/4294967296;};
  for(let i=pool.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
  return pool.slice(0,3).map((id,index)=>({id,price:index===0?1000:index===1?850:700,rarity:(index===0?"RARE":"PREMIUM") as ShopRarity}));
 }
