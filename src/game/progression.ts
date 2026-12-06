@@ -51,11 +51,19 @@ export interface Profile { xp:number; credits:number; runs:number; totalShards:n
 const DAY=86400000;
 const empty=():Record<QuestId,number>=>({runs:0,shards:0,score:0,survive:0,record:0,highscore:0,runs_5:0,shards_15:0,score_75:0,survive_90:0,record_120:0,highscore_150:0});
 function fresh(now=Date.now()){const pool=[...DAILY_QUESTS];for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}return{resetAt:now,active:pool.slice(0,5).map(q=>q.id),progress:empty(),claimed:[] as QuestId[]};}
-// Progression constante : chaque niveau demande toujours 100 XP.
-// Le coût ne grimpe jamais, même après le niveau 21.
+// Courbe d'XP équilibrée : accessible au début, puis progressivement plus exigeante.
+// Les paliers sont des points d'ancrage et l'interpolation évite les sauts brutaux.
 const XP_CURVE: Array<readonly [level:number, cost:number]> = [
-  [1, 100], [10, 180], [11, 200], [25, 350], [26, 400],
-  [50, 650], [51, 700], [75, 950], [76, 1000], [100, 1500],
+  [1, 100],
+  [10, 180],
+  [11, 200],
+  [25, 350],
+  [26, 400],
+  [50, 650],
+  [51, 700],
+  [75, 950],
+  [76, 1000],
+  [100, 1500],
 ];
 
 export const xpForNextLevel = (level:number):number => {
@@ -68,6 +76,7 @@ export const xpForNextLevel = (level:number):number => {
       return Math.round(startCost + (endCost - startCost) * ratio);
     }
   }
+  // Après le niveau 100, la progression continue sans plafond.
   return 1500 + (safeLevel - 100) * 30;
 };
 
@@ -80,13 +89,14 @@ export const xpRequiredForLevel = (level:number):number => {
 
 export const levelForXp = (xp:number):number => {
   let level = 1;
-  let remaining = Math.max(0, Number.isFinite(xp) ? xp : 0);
+  let remaining = Math.max(0, Number.isFinite(xp) ? Math.floor(xp) : 0);
   while (remaining >= xpForNextLevel(level)) {
     remaining -= xpForNextLevel(level);
     level++;
   }
   return level;
 };
+
 export const xpIntoLevel=(xp:number)=>Math.max(0,xp-xpRequiredForLevel(levelForXp(xp)));
 const LEVEL_SKINS:{id:SkinId;level:number}[]=[{id:"plasma",level:2},{id:"toxic",level:3},{id:"sunset",level:4},{id:"ice",level:5},{id:"void",level:6},{id:"cobalt",level:7},{id:"crimson",level:8},{id:"sandstorm",level:9},{id:"digital",level:10},{id:"carbon",level:11},{id:"royal",level:12},{id:"hazard",level:13},{id:"aurora",level:14},{id:"obsidian",level:15},{id:"titan",level:16},{id:"eclipse",level:17},{id:"inferno",level:18},{id:"overdrive",level:19},{id:"apex",level:20},{id:"streakskin",level:22},{id:"cybernova",level:24},{id:"ionstorm",level:26},{id:"phantomx",level:28},{id:"radiant",level:30},{id:"abyssal",level:35},{id:"matrix",level:40},{id:"novaedge",level:45},{id:"paradox",level:50},{id:"overclock",level:60}];
 export function createProfile():Profile{return {xp:0,credits:0,runs:0,totalShards:0,best:0,longestRun:0,unlockedAchievements:[],unlockedSkins:["classic"],equippedSkin:"classic",unlockedTrails:["comet"],equippedTrail:"comet",quest:fresh()};}
