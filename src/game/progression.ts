@@ -53,9 +53,40 @@ const empty=():Record<QuestId,number>=>({runs:0,shards:0,score:0,survive:0,recor
 function fresh(now=Date.now()){const pool=[...DAILY_QUESTS];for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}return{resetAt:now,active:pool.slice(0,5).map(q=>q.id),progress:empty(),claimed:[] as QuestId[]};}
 // Progression constante : chaque niveau demande toujours 100 XP.
 // Le coût ne grimpe jamais, même après le niveau 21.
-export const xpForNextLevel=(_level:number)=>100;
-export const xpRequiredForLevel=(level:number)=>{let total=0;for(let current=1;current<Math.max(1,level);current++)total+=xpForNextLevel(current);return total;};
-export const levelForXp=(xp:number)=>{let level=1,remaining=Math.max(0,xp);while(remaining>=xpForNextLevel(level)){remaining-=xpForNextLevel(level);level++;}return level;};
+const XP_CURVE: Array<readonly [level:number, cost:number]> = [
+  [1, 100], [10, 180], [11, 200], [25, 350], [26, 400],
+  [50, 650], [51, 700], [75, 950], [76, 1000], [100, 1500],
+];
+
+export const xpForNextLevel = (level:number):number => {
+  const safeLevel = Math.max(1, Math.floor(Number.isFinite(level) ? level : 1));
+  for (let index = 1; index < XP_CURVE.length; index++) {
+    const [endLevel, endCost] = XP_CURVE[index];
+    const [startLevel, startCost] = XP_CURVE[index - 1];
+    if (safeLevel <= endLevel) {
+      const ratio = (safeLevel - startLevel) / (endLevel - startLevel);
+      return Math.round(startCost + (endCost - startCost) * ratio);
+    }
+  }
+  return 1500 + (safeLevel - 100) * 30;
+};
+
+export const xpRequiredForLevel = (level:number):number => {
+  const targetLevel = Math.max(1, Math.floor(Number.isFinite(level) ? level : 1));
+  let total = 0;
+  for (let current = 1; current < targetLevel; current++) total += xpForNextLevel(current);
+  return total;
+};
+
+export const levelForXp = (xp:number):number => {
+  let level = 1;
+  let remaining = Math.max(0, Number.isFinite(xp) ? xp : 0);
+  while (remaining >= xpForNextLevel(level)) {
+    remaining -= xpForNextLevel(level);
+    level++;
+  }
+  return level;
+};
 export const xpIntoLevel=(xp:number)=>Math.max(0,xp-xpRequiredForLevel(levelForXp(xp)));
 const LEVEL_SKINS:{id:SkinId;level:number}[]=[{id:"plasma",level:2},{id:"toxic",level:3},{id:"sunset",level:4},{id:"ice",level:5},{id:"void",level:6},{id:"cobalt",level:7},{id:"crimson",level:8},{id:"sandstorm",level:9},{id:"digital",level:10},{id:"carbon",level:11},{id:"royal",level:12},{id:"hazard",level:13},{id:"aurora",level:14},{id:"obsidian",level:15},{id:"titan",level:16},{id:"eclipse",level:17},{id:"inferno",level:18},{id:"overdrive",level:19},{id:"apex",level:20},{id:"streakskin",level:22},{id:"cybernova",level:24},{id:"ionstorm",level:26},{id:"phantomx",level:28},{id:"radiant",level:30},{id:"abyssal",level:35},{id:"matrix",level:40},{id:"novaedge",level:45},{id:"paradox",level:50},{id:"overclock",level:60}];
 export function createProfile():Profile{return {xp:0,credits:0,runs:0,totalShards:0,best:0,longestRun:0,unlockedAchievements:[],unlockedSkins:["classic"],equippedSkin:"classic",unlockedTrails:["comet"],equippedTrail:"comet",quest:fresh()};}
