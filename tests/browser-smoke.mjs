@@ -21,6 +21,14 @@ for (const [name, engine] of engines) {
       await page.goto(baseURL, { waitUntil: "networkidle", timeout: 45000 });
       await page.locator("canvas").waitFor({ state: "attached" });
       await page.waitForTimeout(200);
+      const customize = page.getByRole("button", { name: /PERSONNALISER/ });
+      await customize.waitFor({ state: "visible", timeout: 10000 });
+      await customize.click();
+      await page.getByRole("heading", { name: /GALERIE DES SKINS/ }).waitFor({ state: "visible" });
+      const skinCards = page.locator(".shop-product-card");
+      if (await skinCards.count() < 1) errors.push("Galerie de skins vide");
+      await page.getByRole("button", { name: "À DÉBLOQUER" }).click();
+      if (await skinCards.count() < 1) errors.push("Filtre des skins verrouillés vide");
       const metrics = await page.evaluate(() => ({
         width: document.documentElement.clientWidth,
         scrollWidth: document.documentElement.scrollWidth,
