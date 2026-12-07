@@ -2,7 +2,7 @@ import { Award, Diamond, Home, LockKeyhole, Play, RotateCcw, Timer, TriangleAler
 import { useEffect, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { leaderboardConfigured, loadLeaderboard, loadPlaytimeLeaderboard, type LeaderboardEntry, type PlaytimeEntry } from "../game/leaderboard";
-import { SKINS, SHOP_SKIN_IDS, TRAILS, type GameStats, type SkinId, type TrailId } from "../game/engine";
+import { SKINS, SHOP_SKIN_IDS, SHOP_TRAIL_IDS, TRAILS, type GameStats, type SkinId, type TrailId } from "../game/engine";
 import { ACHIEVEMENTS, DAILY_QUESTS, getDailyShop, getDailyTrailShop, shopRemaining, questComplete, levelForXp, xpForNextLevel, xpIntoLevel, type Profile, type QuestId } from "../game/progression";
 
 
