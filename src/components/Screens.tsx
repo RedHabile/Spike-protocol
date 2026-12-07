@@ -105,6 +105,7 @@ export function StartScreen({ best, selectedSkin, profile, countdown, accountCon
   const [showLeaderboard,setShowLeaderboard]=useState(false);
   const [activeTab,setActiveTab]=useState<"home"|"skins"|"shop"|"missions"|"achievements"|"settings">("home");
   const [skinFilter,setSkinFilter]=useState<"all"|"owned"|"locked">("all");
+  const [trailFilter,setTrailFilter]=useState<"all"|"owned"|"locked">("all");
   const [previewSkinId,setPreviewSkinId]=useState<SkinId>(selectedSkin);
   useEffect(()=>setPreviewSkinId(selectedSkin),[selectedSkin]);
   const [newPlayerName,setNewPlayerName]=useState("");
@@ -256,7 +257,35 @@ export function StartScreen({ best, selectedSkin, profile, countdown, accountCon
           {owned?<button disabled={active} onClick={()=>onSelectTrail(offer.id)} className="shop-trail-action">{active?"ÉQUIPÉ":"ÉQUIPER"}</button>:<button disabled={profile.credits<offer.price} onClick={()=>onBuyTrail(offer.id)} className="shop-trail-action shop-trail-buy disabled:opacity-35">{offer.price} ◆</button>}
         </article>})}</div>
       </section>}
-      {activeTab==="skins"&&<section className="menu-section mt-7 w-full text-left"><div className="mb-3"><h3 className="font-display text-xl font-bold tracking-[0.15em] text-cyan-200">TRAÎNÉES ÉQUIPABLES <span className="text-cyan-300">//</span></h3><p className="font-mono text-[9px] text-slate-500">Débloque des traînées en montant de niveau. Les modèles exclusifs sont disponibles uniquement dans la boutique quotidienne.</p></div><div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{TRAILS.map((trail,index)=>{const unlocked=profile.unlockedTrails.includes(trail.id),active=profile.equippedTrail===trail.id;return <button key={trail.id} disabled={!unlocked} onClick={()=>onSelectTrail(trail.id)} style={{animationDelay:`${index*35}ms`}} className={`menu-card shop-item-enter flex min-h-[76px] flex-col items-center justify-center gap-2 border p-2 font-mono ${active?"border-cyan-300 bg-cyan-300/10":"border-slate-700/70 bg-slate-950/70"} ${unlocked?"":"opacity-45"}`}><span className="h-2 w-16 rounded-full" style={{background:`linear-gradient(90deg,${trail.colors.join(",")})`,boxShadow:`0 0 14px ${trail.glow}`}}/><strong className="text-[9px] text-slate-200">{trail.name}</strong><span className="text-[7px] text-slate-500">{active?"ÉQUIPÉ":unlocked?"DISPONIBLE":"VERROUILLÉ"}</span></button>})}</div></section>}
+      {activeTab==="skins"&&<section className="trail-vault-section mt-7 mb-8 w-full text-left">
+        <div className="trail-vault-hero">
+          <div><span className="trail-vault-kicker">SIGNATURE FX // CUSTOMISATION</span><h3>TRAÎNÉES <em>ÉQUIPABLES</em></h3><p>Choisis le sillage qui accompagne ton agent. Chaque traînée possède son propre mouvement et sa palette lumineuse.</p></div>
+          <div className="trail-vault-count"><strong>{profile.unlockedTrails.length}/{TRAILS.length}</strong><span>DÉBLOQUÉES</span></div>
+        </div>
+        <div className="trail-vault-toolbar">
+          <span>COLLECTION DES EFFETS</span>
+          <div className="trail-vault-filters">
+            <button type="button" onClick={()=>setTrailFilter("all")} className={trailFilter==="all"?"is-active":""}>TOUTES</button>
+            <button type="button" onClick={()=>setTrailFilter("owned")} className={trailFilter==="owned"?"is-active":""}>DÉBLOQUÉES</button>
+            <button type="button" onClick={()=>setTrailFilter("locked")} className={trailFilter==="locked"?"is-active":""}>VERROUILLÉES</button>
+          </div>
+        </div>
+        <div className="trail-vault-grid">
+          {TRAILS.filter(trail=>trailFilter==="all"||(trailFilter==="owned"?profile.unlockedTrails.includes(trail.id):!profile.unlockedTrails.includes(trail.id))).map((trail,index)=>{
+            const unlocked=profile.unlockedTrails.includes(trail.id),active=profile.equippedTrail===trail.id,exclusive=SHOP_TRAIL_IDS.includes(trail.id);
+            return <button key={trail.id} type="button" disabled={!unlocked} onClick={()=>onSelectTrail(trail.id)} style={{"--trail-glow":trail.glow,"--trail-gradient":`linear-gradient(100deg,${trail.colors.join(",")})`,animationDelay:`${Math.min(index,20)*35}ms`} as CSSProperties} className={`trail-vault-card shop-item-enter ${active?"is-equipped ":""}${unlocked?"is-unlocked":"is-locked"}`}>
+              <div className={`trail-vault-art style-${trail.style}`}>
+                <span className="trail-vault-code">SP / FX-{String(index+1).padStart(2,"0")}</span>
+                <span className={`trail-vault-tag ${exclusive?"is-exclusive":""}`}>{exclusive?"EXCLUSIVE":"SIGNATURE"}</span>
+                <span className="trail-vault-trail trail-vault-trail-a"/><span className="trail-vault-trail trail-vault-trail-b"/><span className="trail-vault-trail trail-vault-trail-c"/>
+                <span className="trail-vault-particle particle-one"/><span className="trail-vault-particle particle-two"/><span className="trail-vault-particle particle-three"/>
+                <span className="trail-vault-equipped">{active?"ÉQUIPÉ":unlocked?"DISPONIBLE":"VERROUILLÉ"}</span>
+              </div>
+              <div className="trail-vault-meta"><span><strong>{trail.name}</strong><small>{trail.style.toUpperCase()} EFFECT · {exclusive?"BOUTIQUE":"PROGRESSION"}</small></span><i className={active?"is-active":unlocked?"is-owned":""}/></div>
+            </button>;
+          })}
+        </div>
+      </section>}
       {activeTab==="missions"&&<section className="mt-8 w-full text-left">
         <div className="mb-3 flex items-end justify-between"><div><h3 className="font-display text-xl font-bold tracking-[0.15em] text-slate-100">MISSIONS QUOTIDIENNES <span className="text-cyan-300">//</span></h3><p className="font-mono text-[9px] text-slate-500">3 contrats renouvelés toutes les 24 heures.</p></div><div className="text-right"><span className="block font-mono text-[8px] text-slate-500">RENOUVELLEMENT</span><b className="font-mono text-xs text-amber-300">{countdown}</b></div></div>
         <div className="grid gap-2 md:grid-cols-3">{activeQuests.map((q,index)=>{const value=profile.quest.progress[q.id],complete=questComplete(profile,q.id),claimed=profile.quest.claimed.includes(q.id);return <div key={q.id} className="cyber-panel menu-card shop-item-enter p-3" style={{animationDelay:`${index*85}ms`}}><div className="flex items-center justify-between"><strong className="font-mono text-[10px] tracking-wider text-slate-200">{q.title}</strong><Diamond className="h-3.5 w-3.5 text-amber-300"/></div><p className="mt-1 min-h-8 font-mono text-[9px] text-slate-500">{q.description}</p><div className="mt-2 h-1.5 bg-slate-800"><div className="h-full bg-cyan-300" style={{width:`${Math.min(100,value/q.target*100)}%`}}/></div><div className="mt-2 flex items-center justify-between"><span className="font-mono text-[8px] text-slate-400">{Math.min(value,q.target)}/{q.target} · +{q.reward} ◆</span><button disabled={!complete||claimed} onClick={()=>onClaimQuest(q.id)} className="border border-cyan-400/40 px-2 py-1 font-mono text-[8px] text-cyan-200 disabled:opacity-30">{claimed?"RÉCUPÉRÉ":complete?"RÉCUPÉRER":"EN COURS"}</button></div></div>})}</div>
