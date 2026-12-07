@@ -104,6 +104,9 @@ export function StartScreen({ best, selectedSkin, profile, countdown, accountCon
 }) {
   const [showLeaderboard,setShowLeaderboard]=useState(false);
   const [activeTab,setActiveTab]=useState<"home"|"skins"|"shop"|"missions"|"achievements"|"settings">("home");
+  const [skinFilter,setSkinFilter]=useState<"all"|"owned"|"locked">("all");
+  const [previewSkinId,setPreviewSkinId]=useState<SkinId>(selectedSkin);
+  useEffect(()=>setPreviewSkinId(selectedSkin),[selectedSkin]);
   const [newPlayerName,setNewPlayerName]=useState("");
   const [nameError,setNameError]=useState("");
   const [savingName,setSavingName]=useState(false);
@@ -184,16 +187,57 @@ export function StartScreen({ best, selectedSkin, profile, countdown, accountCon
         </footer>
         {showLeaderboard&&<LeaderboardPanel onClose={()=>setShowLeaderboard(false)}/>}
       </>}
-                        {activeTab==="skins"&&<section className="menu-section mt-8 w-full text-left">
-        <div className="mb-3 flex items-end justify-between"><div><h3 className="font-display text-xl font-bold tracking-[0.15em] text-slate-100">IDENTITÉS <span className="text-cyan-300">//</span> SKINS</h3><p className="font-mono text-[9px] text-slate-500">Débloquez des skins et des traînées en progressant.</p></div><span className="font-mono text-[10px] text-cyan-300">{profile.unlockedSkins.length}/{SKINS.length}</span></div>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-5">
-          {SKINS.map((skin,index)=>{const unlocked=profile.unlockedSkins.includes(skin.id),active=selectedSkin===skin.id,achievement=ACHIEVEMENTS.find(a=>a.skin===skin.id);return <button key={skin.id} type="button" disabled={!unlocked} onClick={()=>onSelectSkin(skin.id)} style={{animationDelay:`${index*28}ms`}} className={`menu-card shop-item-enter relative flex min-h-[82px] flex-col items-center justify-center gap-1 border px-2 py-2 font-mono transition-all ${active?"border-cyan-300 bg-cyan-300/10 shadow-[0_0_14px_rgba(34,211,238,0.16)]":"border-slate-700/70 bg-slate-950/70"} ${unlocked?"opacity-100":"cursor-not-allowed opacity-50"}`}>
-            <span className="h-3 w-12 rounded-full" style={{background:`linear-gradient(90deg,${skin.dark},${skin.mid},${skin.bright})`,boxShadow:`0 0 12px ${skin.glow}`}}/>
-            <span className="text-[9px] font-bold tracking-[0.1em] text-slate-200">{skin.name}</span>
-            <span className="inline-flex items-center gap-1 text-[7px] text-slate-500">{active?"ÉQUIPÉ":unlocked?"DISPONIBLE":achievement?<><LockKeyhole className="h-2.5 w-2.5"/>SUCCÈS</>:SHOP_SKIN_IDS.includes(skin.id)?<><LockKeyhole className="h-2.5 w-2.5"/>BOUTIQUE</>:<><LockKeyhole className="h-2.5 w-2.5"/>NIVEAU {skin.unlock}</>}</span>
-          </button>})}
-        </div>
-      </section>}
+                        {activeTab==="skins"&&(()=>{
+        const previewSkin=SKINS.find(skin=>skin.id===previewSkinId)??SKINS[0];
+        const previewOwned=profile.unlockedSkins.includes(previewSkin.id);
+        const visibleSkins=SKINS.filter(skin=>skinFilter==="all"||(skinFilter==="owned"?profile.unlockedSkins.includes(skin.id):!profile.unlockedSkins.includes(skin.id)));
+        return <section className="menu-section mt-7 mb-8 w-full text-left">
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+            <div><span className="font-mono text-[8px] tracking-[0.28em] text-cyan-300/70">SP / COSMETIC DATABASE</span><h3 className="mt-1 font-display text-2xl font-bold tracking-[0.12em] text-white">GALERIE <span className="text-cyan-300">DES SKINS</span></h3><p className="mt-1 font-mono text-[9px] text-slate-500">Explore chaque apparence et équipe celle que tu as débloquée.</p></div>
+            <div className="border border-cyan-300/20 bg-cyan-300/5 px-4 py-2 text-right"><strong className="block font-display text-xl text-cyan-200">{profile.unlockedSkins.length}<span className="text-slate-500">/{SKINS.length}</span></strong><span className="font-mono text-[7px] tracking-[0.2em] text-slate-500">DÉBLOQUÉS</span></div>
+          </div>
+          <div className="grid gap-3 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,.9fr)]">
+            <div className="shop-product-art relative flex min-h-[190px] flex-col items-center justify-center overflow-hidden sm:min-h-[245px]" style={{"--skin-bright":previewSkin.bright,"--skin-mid":previewSkin.mid,"--skin-dark":previewSkin.dark,"--skin-glow":previewSkin.glow} as CSSProperties}>
+              <span className="absolute left-4 top-4 z-10 font-mono text-[8px] tracking-[0.2em] text-cyan-100/70">APERÇU SÉLECTIONNÉ</span>
+              <span className="absolute right-4 top-4 z-10 font-mono text-[8px] text-slate-500">SP / {previewSkin.id.toUpperCase()}</span>
+              <div className="shop-product-orb"/>
+              <div className="absolute bottom-4 left-4 right-4 z-10 flex items-end justify-between gap-3"><div><span className="font-mono text-[7px] tracking-[0.2em] text-slate-400">IDENTITÉ VISUELLE</span><strong className="mt-1 block font-display text-xl tracking-wider text-white sm:text-2xl">{previewSkin.name}</strong></div><span className={`shrink-0 border px-3 py-1.5 font-mono text-[8px] tracking-wider ${previewOwned?"border-cyan-300/40 bg-cyan-300/10 text-cyan-100":"border-slate-600 bg-black/30 text-slate-400"}`}>{previewOwned?(selectedSkin===previewSkin.id?"ÉQUIPÉ":"DÉBLOQUÉ"):"VERROUILLÉ"}</span></div>
+            </div>
+            <div className="flex min-w-0 flex-col justify-between border border-slate-700/70 bg-slate-950/65 p-4 sm:p-5">
+              <div><span className="font-mono text-[8px] tracking-[0.2em] text-slate-500">FICHE COSMÉTIQUE</span><h4 className="mt-2 font-display text-lg font-bold tracking-wider text-white">{previewSkin.name}</h4><p className="mt-2 font-mono text-[9px] leading-relaxed text-slate-400">{previewOwned?"Cette apparence est dans ta collection. Tu peux l’équiper quand tu veux.":ACHIEVEMENTS.some(a=>a.skin===previewSkin.id)?"Cette apparence se débloque en accomplissant le succès associé.":SHOP_SKIN_IDS.includes(previewSkin.id)?"Cette apparence peut apparaître dans la boutique quotidienne.":"Cette apparence se débloque en progressant dans les niveaux."}</p></div>
+              <div className="mt-5 flex flex-wrap items-center gap-2">
+                {previewOwned?<button type="button" disabled={selectedSkin===previewSkin.id} onClick={()=>onSelectSkin(previewSkin.id)} className="shop-product-action flex-1 disabled:opacity-40">{selectedSkin===previewSkin.id?"DÉJÀ ÉQUIPÉ":"ÉQUIPER CE SKIN"}</button>:SHOP_SKIN_IDS.includes(previewSkin.id)?<button type="button" onClick={()=>setActiveTab("shop")} className="shop-product-action shop-buy flex-1">VOIR LA BOUTIQUE ↗</button>:<span className="border border-slate-700 px-3 py-2 font-mono text-[8px] text-slate-400">{ACHIEVEMENTS.some(a=>a.skin===previewSkin.id)?"SUCCÈS À DÉBLOQUER":`NIVEAU ${previewSkin.unlock}`}</span>}
+              </div>
+            </div>
+          </div>
+          <div className="mt-7 flex flex-wrap items-center justify-between gap-3">
+            <div><h4 className="font-display text-lg font-bold tracking-wider text-slate-100">TOUTE LA COLLECTION</h4><p className="font-mono text-[8px] text-slate-500">{visibleSkins.length} apparences affichées</p></div>
+            <div className="flex flex-wrap gap-1 rounded-lg border border-slate-700/70 bg-black/25 p-1">
+              <button type="button" onClick={()=>setSkinFilter("all")} className={`leaderboard-tab px-3 py-2 font-mono text-[8px] ${skinFilter==="all"?"is-active":""}`}>TOUS</button>
+              <button type="button" onClick={()=>setSkinFilter("owned")} className={`leaderboard-tab px-3 py-2 font-mono text-[8px] ${skinFilter==="owned"?"is-active":""}`}>DÉBLOQUÉS</button>
+              <button type="button" onClick={()=>setSkinFilter("locked")} className={`leaderboard-tab px-3 py-2 font-mono text-[8px] ${skinFilter==="locked"?"is-active":""}`}>À DÉBLOQUER</button>
+            </div>
+          </div>
+          <div className="skin-vault-grid mt-4">
+            {visibleSkins.map((skin,index)=>{
+              const unlocked=profile.unlockedSkins.includes(skin.id),active=selectedSkin===skin.id,achievement=ACHIEVEMENTS.find(a=>a.skin===skin.id),focused=previewSkinId===skin.id;
+              const rarity=achievement?"PRESTIGE":SHOP_SKIN_IDS.includes(skin.id)?"ROTATION":skin.unlock>=20?"ÉLITE":"STANDARD";
+              const source=achievement?"SUCCÈS":SHOP_SKIN_IDS.includes(skin.id)?"BOUTIQUE":"NIVEAU "+skin.unlock;
+              return <button key={skin.id} type="button" aria-pressed={focused} onClick={()=>{setPreviewSkinId(skin.id);if(unlocked)onSelectSkin(skin.id);}} style={{"--skin-bright":skin.bright,"--skin-mid":skin.mid,"--skin-dark":skin.dark,"--skin-glow":skin.glow,animationDelay:(Math.min(index,24)*28)+"ms"} as CSSProperties} className={"skin-vault-card shop-item-enter "+(focused?"is-focused ":"")+(unlocked?"is-owned":"is-locked")}>
+                <div className="skin-vault-art">
+                  <span className="skin-vault-code">SP / VAULT-{String(index+1).padStart(2,"0")}</span>
+                  <span className={"skin-vault-rarity "+rarity.toLowerCase()}>{rarity}</span>
+                  <span className="skin-vault-orbit skin-vault-orbit-a"/>
+                  <span className="skin-vault-orbit skin-vault-orbit-b"/>
+                  <span className="skin-vault-orb"/>
+                  <span className="skin-vault-state">{active?"ÉQUIPÉ":unlocked?"DÉBLOQUÉ":<LockKeyhole className="h-3.5 w-3.5"/>}</span>
+                </div>
+                <div className="skin-vault-meta"><span className="min-w-0"><strong>{skin.name}</strong><small>{unlocked?"DANS TA COLLECTION":source}</small></span><span className={"skin-vault-indicator "+(unlocked?"owned":"")}></span></div>
+              </button>;
+            })}
+          </div>
+        </section>;
+      })()}
       {activeTab==="shop"&&<section className="shop-page mt-7 w-full text-left">
         <div className="shop-hero mb-5 flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-end sm:p-7">
           <div><span className="font-mono text-[9px] tracking-[0.3em] text-amber-200/75">SPIKE EXCHANGE // ROTATION QUOTIDIENNE</span><h3 className="mt-2 font-display text-3xl font-bold tracking-[0.08em] text-white sm:text-4xl">BOUTIQUE <span className="text-amber-300">EXCLUSIVE</span></h3><p className="mt-2 max-w-lg font-mono text-[9px] leading-relaxed text-slate-400">Des identités rares et des traînées sélectionnées. Les objets achetés restent dans ta collection.</p></div>
