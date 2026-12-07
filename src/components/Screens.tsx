@@ -218,17 +218,21 @@ export function StartScreen({ best, selectedSkin, profile, countdown, accountCon
               <button type="button" onClick={()=>setSkinFilter("locked")} className={`leaderboard-tab px-3 py-2 font-mono text-[8px] ${skinFilter==="locked"?"is-active":""}`}>À DÉBLOQUER</button>
             </div>
           </div>
-          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          <div className="skin-vault-grid mt-4">
             {visibleSkins.map((skin,index)=>{
               const unlocked=profile.unlockedSkins.includes(skin.id),active=selectedSkin===skin.id,achievement=ACHIEVEMENTS.find(a=>a.skin===skin.id),focused=previewSkinId===skin.id;
-              return <button key={skin.id} type="button" aria-pressed={focused} onClick={()=>{setPreviewSkinId(skin.id);if(unlocked)onSelectSkin(skin.id);}} style={{"--skin-bright":skin.bright,"--skin-mid":skin.mid,"--skin-dark":skin.dark,"--skin-glow":skin.glow,animationDelay:`${Math.min(index,24)*24}ms`} as CSSProperties} className={`shop-product-card shop-item-enter group min-w-0 overflow-hidden text-left transition-all ${focused?"border-cyan-300/70 ring-1 ring-cyan-300/30":""} ${unlocked?"opacity-100":"opacity-75"}`}>
-                <div className="shop-product-art relative flex h-28 items-center justify-center sm:h-36">
-                  <div className="shop-product-orb"/>
-                  <span className="absolute left-3 top-3 font-mono text-[7px] tracking-wider text-slate-400">#{String(index+1).padStart(2,"0")}</span>
-                  {active&&<span className="absolute right-2 top-2 border border-cyan-300/50 bg-cyan-300/10 px-2 py-1 font-mono text-[7px] text-cyan-100">ÉQUIPÉ</span>}
-                  {!unlocked&&<span className="absolute right-2 top-2 grid h-7 w-7 place-items-center rounded-full border border-slate-500/60 bg-slate-950/75 text-slate-300"><LockKeyhole className="h-3.5 w-3.5"/></span>}
+              const rarity=achievement?"PRESTIGE":SHOP_SKIN_IDS.includes(skin.id)?"ROTATION":skin.unlock>=20?"ÉLITE":"STANDARD";
+              const source=achievement?"SUCCÈS":SHOP_SKIN_IDS.includes(skin.id)?"BOUTIQUE":"NIVEAU "+skin.unlock;
+              return <button key={skin.id} type="button" aria-pressed={focused} onClick={()=>{setPreviewSkinId(skin.id);if(unlocked)onSelectSkin(skin.id);}} style={{"--skin-bright":skin.bright,"--skin-mid":skin.mid,"--skin-dark":skin.dark,"--skin-glow":skin.glow,animationDelay:(Math.min(index,24)*28)+"ms"} as CSSProperties} className={"skin-vault-card shop-item-enter "+(focused?"is-focused ":"")+(unlocked?"is-owned":"is-locked")}>
+                <div className="skin-vault-art">
+                  <span className="skin-vault-code">SP / VAULT-{String(index+1).padStart(2,"0")}</span>
+                  <span className={"skin-vault-rarity "+rarity.toLowerCase()}>{rarity}</span>
+                  <span className="skin-vault-orbit skin-vault-orbit-a"/>
+                  <span className="skin-vault-orbit skin-vault-orbit-b"/>
+                  <span className="skin-vault-orb"/>
+                  <span className="skin-vault-state">{active?"ÉQUIPÉ":unlocked?"DÉBLOQUÉ":<LockKeyhole className="h-3.5 w-3.5"/>}</span>
                 </div>
-                <div className="p-3"><strong className="block truncate font-display text-xs tracking-wider text-white">{skin.name}</strong><span className="mt-1 block truncate font-mono text-[7px] tracking-wider text-slate-500">{unlocked?"COLLECTION PERSONNELLE":achievement?"SUCCÈS À DÉBLOQUER":SHOP_SKIN_IDS.includes(skin.id)?"BOUTIQUE QUOTIDIENNE":`NIVEAU ${skin.unlock}`}</span></div>
+                <div className="skin-vault-meta"><span className="min-w-0"><strong>{skin.name}</strong><small>{unlocked?"DANS TA COLLECTION":source}</small></span><span className={"skin-vault-indicator "+(unlocked?"owned":"")}></span></div>
               </button>;
             })}
           </div>
