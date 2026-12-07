@@ -846,3 +846,31 @@ body {
 @media(max-width:1050px){.sp-home-viewport{overflow-y:auto}.sp-game-shell{height:auto;min-height:100%}}
 @media(max-width:700px){.sp-home-viewport{overflow-y:auto}.sp-game-shell{height:auto}.sp-settings-grid{grid-template-columns:1fr}.sp-settings-action{min-height:125px}.sp-topbar{grid-template-columns:1fr}.sp-main-nav{justify-content:flex-start}}
 @media(prefers-reduced-motion:reduce){.sp-settings-action{transition:none}}
+
+/* Collection refonte : présentoir visuel, pas une simple liste de noms. */
+.skin-vault-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.skin-vault-card {min-width:0;overflow:hidden;text-align:left;border:1px solid rgba(100,116,139,.24);border-radius:15px;background:linear-gradient(155deg,rgba(17,29,48,.96),rgba(3,8,17,.99));transition:transform .22s ease,border-color .22s ease,box-shadow .22s ease}
+.skin-vault-card:hover {transform:translateY(-4px);border-color:color-mix(in srgb,var(--skin-glow),transparent 30%);box-shadow:0 15px 34px rgba(0,0,0,.32),0 0 25px color-mix(in srgb,var(--skin-glow),transparent 88%)}
+.skin-vault-card.is-focused {border-color:var(--skin-glow);box-shadow:0 0 0 1px color-mix(in srgb,var(--skin-glow),transparent 55%),0 0 28px color-mix(in srgb,var(--skin-glow),transparent 84%)}
+.skin-vault-card.is-locked .skin-vault-art {filter:saturate(.72)}
+.skin-vault-art {height:132px;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(ellipse at 50% 52%,color-mix(in srgb,var(--skin-glow),transparent 72%),transparent 62%),linear-gradient(145deg,rgba(19,34,54,.96),rgba(3,8,17,.98))}
+.skin-vault-art:before {content:"";position:absolute;inset:12px;border:1px solid color-mix(in srgb,var(--skin-glow),transparent 82%);border-radius:12px;transform:skewY(-7deg)}
+.skin-vault-code {position:absolute;left:11px;top:10px;font:7px var(--font-mono);letter-spacing:.13em;color:#94a3b8}
+.skin-vault-rarity {position:absolute;right:9px;top:9px;padding:4px 6px;border:1px solid rgba(148,163,184,.22);border-radius:4px;background:rgba(2,6,14,.72);font:700 6px var(--font-mono);letter-spacing:.12em;color:#cbd5e1}
+.skin-vault-rarity.prestige {color:#f0abfc;border-color:rgba(232,121,249,.4)}
+.skin-vault-rarity.rotation {color:#fcd34d;border-color:rgba(251,191,36,.38)}
+.skin-vault-rarity.élite {color:#67e8f9;border-color:rgba(34,211,238,.38)}
+.skin-vault-orbit {position:absolute;width:82px;height:82px;border:1px solid color-mix(in srgb,var(--skin-glow),transparent 45%);border-radius:50%;transform:rotateX(65deg) rotate(-25deg)}
+.skin-vault-orbit-a {width:112px;height:112px;opacity:.5}
+.skin-vault-orbit-b {width:72px;height:72px;border-style:dashed;opacity:.8;transform:rotateX(65deg) rotate(45deg)}
+.skin-vault-orb {position:relative;z-index:1;width:58px;height:58px;border-radius:20px;transform:rotate(35deg);background:linear-gradient(145deg,var(--skin-bright),var(--skin-mid) 46%,var(--skin-dark));box-shadow:0 0 36px color-mix(in srgb,var(--skin-glow),transparent 18%),inset 0 3px 9px rgba(255,255,255,.55),inset 0 -9px 16px rgba(0,0,0,.38);animation:shop-orb-float 4s ease-in-out infinite}
+.skin-vault-state {position:absolute;bottom:9px;right:9px;z-index:2;display:flex;min-width:23px;height:23px;align-items:center;justify-content:center;padding:0 6px;border:1px solid rgba(148,163,184,.25);border-radius:6px;background:rgba(2,6,14,.8);font:700 6px var(--font-mono);letter-spacing:.08em;color:#94a3b8}
+.skin-vault-card.is-owned .skin-vault-state {color:#a5f3fc;border-color:rgba(34,211,238,.35)}
+.skin-vault-meta {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 12px}
+.skin-vault-meta strong {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 11px var(--font-display);letter-spacing:.08em;color:#f8fafc}
+.skin-vault-meta small {display:block;margin-top:4px;font:7px var(--font-mono);letter-spacing:.12em;color:#64748b}
+.skin-vault-indicator {width:7px;height:7px;flex:none;border-radius:50%;background:#475569}
+.skin-vault-indicator.owned {background:#22d3ee;box-shadow:0 0 10px rgba(34,211,238,.65)}
+@media(min-width:640px){.skin-vault-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.skin-vault-art{height:150px}}
+@media(min-width:1100px){.skin-vault-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.skin-vault-card,.skin-vault-orb{animation:none;transition:none}}
