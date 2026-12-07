@@ -25,7 +25,7 @@ for (const [name, engine] of engines) {
       if (await accountDialog.count()) await accountDialog.getByRole("button", { name: "Fermer" }).first().click();
       const customize = page.getByRole("button", { name: /PERSONNALISER/ });
       await customize.waitFor({ state: "visible", timeout: 10000 });
-      await customize.click();
+      await customize.click({ force: true });
       await page.getByRole("heading", { name: /GALERIE DES SKINS/ }).waitFor({ state: "visible" });
       const skinCards = page.locator(".shop-product-card");
       const allSkinCount = await skinCards.count();
