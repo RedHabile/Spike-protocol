@@ -17,7 +17,7 @@ export interface GameStats {
 
 type PowerType = "shield" | "slowmo" | "magnet" | "double" | "combo" | "shuffle";
 
-export type SkinId = "classic"|"plasma"|"toxic"|"sunset"|"ice"|"void"|"cobalt"|"crimson"|"sandstorm"|"digital"|"carbon"|"royal"|"hazard"|"aurora"|"obsidian"|"titan"|"eclipse"|"inferno"|"overdrive"|"apex"|"warborn"|"headhunter"|"immortal"|"vanguard"|"overlord"|"spectral"|"nebula"|"prism"|"royalflare"|"deepsea"|"rosequartz"|"cyberpunk"|"goldrush"|"ghostwire"|"starlight"|"venomwave"|"frostbite"|"bloodmoon"|"neonviper"|"galaxy"|"chromatic"|"sunken"|"emberstorm"|"ultraviolet"|"hologram"|"singularity"|"streakskin"|"cybernova"|"ionstorm"|"phantomx"|"radiant"|"abyssal"|"matrix"|"novaedge"|"paradox"|"overclock"|"arcticpulse"|"redshift"|"circuitgold"|"deepnova"|"toxicbyte"|"starlancer";
+export type SkinId = "classic"|"plasma"|"toxic"|"sunset"|"ice"|"void"|"cobalt"|"crimson"|"sandstorm"|"digital"|"carbon"|"royal"|"hazard"|"aurora"|"obsidian"|"titan"|"eclipse"|"inferno"|"overdrive"|"apex"|"warborn"|"headhunter"|"immortal"|"vanguard"|"overlord"|"spectral"|"nebula"|"prism"|"royalflare"|"deepsea"|"rosequartz"|"cyberpunk"|"goldrush"|"ghostwire"|"starlight"|"venomwave"|"frostbite"|"bloodmoon"|"neonviper"|"galaxy"|"chromatic"|"sunken"|"emberstorm"|"ultraviolet"|"hologram"|"singularity"|"streakskin"|"cybernova"|"ionstorm"|"phantomx"|"radiant"|"abyssal"|"matrix"|"novaedge"|"paradox"|"overclock"|"arcticpulse"|"redshift"|"circuitgold"|"deepnova"|"toxicbyte"|"starlancer"|"neonrift";
 export type TrailId = "comet"|"lightning"|"embers"|"prism"|"glitch"|"aurora"|"void"|"stardust"|"rainbow"|"toxicmist"|"pinknova"|"blueflame"|"sunflare"|"pixelstorm"|"moonlight"|"dragon"|"sakura"|"electric"|"arctic"|"golden"|"cyberstream"|"blackhole"|"dreamwave"|"lavacosmic"|"streaktrail"|"iontrail"|"nebularush"|"glacier"|"voltage"|"spectraltrail"|"quantum"|"starfall";
 export const TRAILS:{id:TrailId;name:string;colors:string[];glow:string;style:"smooth"|"dash"|"spark"|"ribbon"}[]=[
 {id:"comet",name:"COMÈTE",colors:["#fff","#67e8f9","#0891b2"],glow:"#22d3ee",style:"smooth"},
@@ -116,7 +116,8 @@ export const SKINS:{id:SkinId;name:string;unlock:number;bright:string;mid:string
 {id:"circuitgold",name:"CIRCUIT D’OR",unlock:0,bright:"#fef9c3",mid:"#eab308",dark:"#422006",glow:"#facc15"},
 {id:"deepnova",name:"NOVA PROFONDE",unlock:0,bright:"#e0e7ff",mid:"#6366f1",dark:"#172554",glow:"#818cf8"},
 {id:"toxicbyte",name:"TOXIC BYTE",unlock:0,bright:"#ecfccb",mid:"#84cc16",dark:"#1a2e05",glow:"#a3e635"},
-{id:"starlancer",name:"LANCE-ÉTOILE",unlock:0,bright:"#f5f3ff",mid:"#c084fc",dark:"#312e81",glow:"#e9d5ff"}];
+{id:"starlancer",name:"LANCE-ÉTOILE",unlock:0,bright:"#f5f3ff",mid:"#c084fc",dark:"#312e81",glow:"#e9d5ff"},
+{id:"neonrift",name:"NEON RIFT",unlock:0,bright:"#f0fdfa",mid:"#2dd4bf",dark:"#312e81",glow:"#2dd4bf"}];
 
 export const SHOP_SKIN_IDS: SkinId[] = ["nebula","prism","royalflare","deepsea","rosequartz","cyberpunk","goldrush","ghostwire","starlight","venomwave","frostbite","bloodmoon","neonviper","galaxy","chromatic","sunken","emberstorm","ultraviolet","hologram","singularity","arcticpulse","redshift","circuitgold","deepnova","toxicbyte","starlancer"];
 
