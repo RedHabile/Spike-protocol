@@ -21,6 +21,21 @@ for (const [name, engine] of engines) {
       await page.goto(baseURL, { waitUntil: "networkidle", timeout: 45000 });
       await page.locator("canvas").waitFor({ state: "attached" });
       await page.waitForTimeout(200);
+      const accountDialog = page.getByRole("dialog", { name: "Compte Spike Protocol" });
+      if (await accountDialog.count()) await accountDialog.getByRole("button", { name: "Fermer" }).first().click();
+      const agentTab = page.getByRole("navigation", { name: "Navigation principale" }).getByRole("button", { name: /AGENT/ });
+      await agentTab.waitFor({ state: "visible", timeout: 10000 });
+      await agentTab.click();
+      await page.getByRole("heading", { name: /GALERIE DES SKINS/ }).waitFor({ state: "visible" });
+      const skinCards = page.locator(".skin-vault-card");
+      const allSkinCount = await skinCards.count();
+      if (allSkinCount < 2) errors.push("Galerie de skins vide ou incomplète");
+      await page.getByRole("button", { name: "À DÉBLOQUER", exact: true }).click();
+      const lockedSkinCount = await skinCards.count();
+      if (lockedSkinCount < 1 || lockedSkinCount >= allSkinCount) errors.push("Filtre des skins verrouillés incorrect");
+      await page.getByRole("button", { name: "DÉBLOQUÉS", exact: true }).click();
+      const ownedSkinCount = await skinCards.count();
+      if (ownedSkinCount < 1 || ownedSkinCount >= allSkinCount) errors.push("Filtre des skins débloqués incorrect");
       const metrics = await page.evaluate(() => ({
         width: document.documentElement.clientWidth,
         scrollWidth: document.documentElement.scrollWidth,
