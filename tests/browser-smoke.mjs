@@ -21,6 +21,25 @@ for (const [name, engine] of engines) {
       await page.goto(baseURL, { waitUntil: "networkidle", timeout: 45000 });
       await page.locator("canvas").waitFor({ state: "attached" });
       await page.waitForTimeout(200);
+
+      const agentTab = page.getByRole("navigation", { name: "Navigation principale" }).getByRole("button", { name: /AGENT/ });
+      await agentTab.click();
+      const trailCards = page.locator(".trail-vault-grid .trail-vault-card");
+      await trailCards.first().waitFor({ state: "visible" });
+      const trailFilters = page.getByRole("group", { name: "Filtrer les traînées" });
+      await trailFilters.getByRole("button", { name: "À DÉBLOQUER" }).click();
+      const lockedCount = await trailCards.count();
+      if (!lockedCount) errors.push("Filtre traînées verrouillées vide");
+      for (let index = 0; index < lockedCount; index++) {
+        if (!(await trailCards.nth(index).evaluate(node => node.classList.contains("is-locked")))) errors.push("Le filtre À DÉBLOQUER affiche une traînée déjà acquise");
+      }
+      await trailFilters.getByRole("button", { name: "DÉBLOQUÉES" }).click();
+      const ownedCount = await trailCards.count();
+      if (!ownedCount) errors.push("Filtre traînées débloquées vide");
+      for (let index = 0; index < ownedCount; index++) {
+        if (!(await trailCards.nth(index).evaluate(node => node.classList.contains("is-unlocked")))) errors.push("Le filtre DÉBLOQUÉES affiche une traînée verrouillée");
+      }
+      await trailFilters.getByRole("button", { name: "TOUTES" }).click();
       const metrics = await page.evaluate(() => ({
         width: document.documentElement.clientWidth,
         scrollWidth: document.documentElement.scrollWidth,
