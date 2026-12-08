@@ -106,7 +106,7 @@ export function trailUnlockLevel(id:TrailId):number|null{
  return index>=0?MILESTONE_TRAIL_LEVELS[index]:null;
 }
 function trailsUnlockedAtLevel(level:number):TrailId[]{
- const milestones=milestoneTrails().filter((id,index)=>level>=MILESTONE_TRAIL_LEVELS[index]);
+ const milestones=milestoneTrails().filter((_,index)=>level>=MILESTONE_TRAIL_LEVELS[index]);
  return [...milestones,...LEVEL_TRAILS.filter(item=>level>=item.level).map(item=>item.id)];
 }
 export function normalizeProfile(profile:Profile):Profile{
